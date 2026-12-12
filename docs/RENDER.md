@@ -25,3 +25,13 @@ After external storage is configured and the service is healthy:
 No local accounts, photos or database backups are automatically migrated.
 
 Render Free limitations: https://render.com/docs/free
+
+## Existing Aiven service verified on 12 December 2026
+
+Service `mysql-2615f988` (MySQL 8.4.13) now has a separate `roomkhojo` database. All seven Flyway migrations completed successfully; nine tables including migration history exist. The API connected with `sslMode=VERIFY_IDENTITY`; `/healthz` returned UP and the properties endpoint returned HTTP 200. Existing databases were not modified.
+
+The Docker runtime imports the supplied public Aiven CA into Java's trust store. The Blueprint contains the nonsecret JDBC endpoint and application username. Set Render `MYSQL_PASSWORD` from the ignored local `.local-mysql/aiven-app.env`, not from the Aiven administrator account. This generated user has privileges only on `roomkhojo`.
+
+The supplied dashboard showed an active 30-day trial with trial credits. This service has not been verified as permanently free. No plan or billing changes were made. Review the Aiven service cost before relying on it beyond the trial.
+
+The successful cloud-database API test ran locally; the backend is not yet deployed on Render. Persistent photo storage and authenticated Render access remain prerequisites. Credentials and trust-store files remain ignored; only the public CA certificate is committed.

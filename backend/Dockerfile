@@ -6,6 +6,8 @@ RUN mvn -B -ntp verify
 
 FROM eclipse-temurin:17-jre-jammy
 WORKDIR /app
+COPY certs/aiven-ca.pem /app/certs/aiven-ca.pem
+RUN keytool -importcert -noprompt -cacerts -storepass changeit -alias roomkhojo-aiven-ca -file /app/certs/aiven-ca.pem
 COPY --from=build /build/target/roomkhojo-api-0.1.0.jar /app/app.jar
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError"
 ENV COOKIE_SECURE=true UPLOAD_DIR=/var/data/uploads

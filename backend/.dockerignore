@@ -3,3 +3,6 @@
 !pom.xml
 !src/
 !src/**
+
+!certs/
+!certs/aiven-ca.pem

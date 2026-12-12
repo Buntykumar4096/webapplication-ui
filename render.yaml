@@ -13,9 +13,9 @@ services:
       - key: PORT
         value: "10000"
       - key: DATABASE_URL
-        sync: false
+        value: 'jdbc:mysql://mysql-2615f988-buntykumar4096-747b.l.aivencloud.com:16846/roomkhojo?sslMode=VERIFY_IDENTITY&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true'
       - key: MYSQL_USER
-        sync: false
+        value: roomkhojo_app
       - key: MYSQL_PASSWORD
         sync: false
       - key: JWT_SECRET
