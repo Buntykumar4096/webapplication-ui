@@ -67,23 +67,17 @@ export default function RoomDiscovery() {
             aria-label="Main navigation"
             className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-start sm:gap-4"
           >
-            <Link
-              href="#rooms"
-              className="hidden text-sm font-semibold lg:block"
-            >
-              {t("Find rooms")}
-            </Link>
-            <Link
-              href={discovery.user ? "/profile" : "/account"}
-              className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
-            >
-              {!discovery.user && (
-                <UserRound className="size-4" aria-hidden="true" />
-              )}
-              {discovery.user ? t("My profile") : t("Log in / Sign up")}
-            </Link>
-
-            {discovery.user && <UserAvatar user={discovery.user} />}
+            {!discovery.user && (
+              <Link
+                href="/account"
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
+              >
+                {!discovery.user && (
+                  <UserRound className="size-4" aria-hidden="true" />
+                )}
+                {t("Log in / Sign up")}
+              </Link>
+            )}
 
             <Button
               variant="ghost"
@@ -99,6 +93,7 @@ export default function RoomDiscovery() {
                 <ArrowRight className="hidden size-4 sm:block" />
               </Link>
             </Button>
+            {discovery.user && <UserAvatar user={discovery.user} />}
           </nav>
         </div>
       </header>
