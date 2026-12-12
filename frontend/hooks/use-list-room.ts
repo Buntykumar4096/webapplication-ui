@@ -5,8 +5,9 @@ import { useCurrentUser } from "@/hooks/use-current-user"
 import { useT } from "@/components/shared/app-preferences"
 import { createRoom, reverseAddress } from "@/lib/rooms/room-api"
 import type { Coordinates } from "@/types"
+import { api } from "@/lib/api"
 
-export type RoomPhoto = { name: string; url: string; file: File }
+export type RoomPhoto = { name: string; url: string; file?: File; id?: number }
 export type ListingForm = {
   title: string
   type: string
@@ -30,7 +31,7 @@ const initial: ListingForm = {
   description: "",
 }
 
-export function useListRoom() {
+export function useListRoom(editId?: number) {
   const t = useT()
   const account = useCurrentUser()
   const [form, setForm] = useState(initial)
@@ -51,6 +52,53 @@ export function useListRoom() {
   const [saving, setSaving] = useState(false)
   const urls = useRef(new Set<string>())
   const submitting = useRef(false)
+  const [editLoading, setEditLoading] = useState(!!editId)
+  const [editReady, setEditReady] = useState(!editId)
+  useEffect(() => {
+    if (!editId || !account.user) return
+    const controller = new AbortController()
+    api(`/owner/properties/${editId}`, { signal: controller.signal }, true)
+      .then((response) => response.json())
+      .then((data) => {
+        if (controller.signal.aborted) return
+        const p = data.property
+        setForm({
+          title: p.title,
+          type: p.type,
+          city: p.city,
+          locality: p.locality,
+          address: p.address || "",
+          pinCode: p.pinCode || "",
+          rent: String(p.monthlyRentPaise / 100),
+          contact: p.contactPhone || "",
+          description: p.description || "",
+        })
+        setContactConsent(p.contactConsent)
+        setCoordinates(
+          p.latitude != null && p.longitude != null
+            ? { latitude: p.latitude, longitude: p.longitude }
+            : null
+        )
+        setPhotos(
+          data.photos.map((photo: { id: number; url: string }) => ({
+            id: photo.id,
+            url: photo.url,
+            name: "Room photo",
+          }))
+        )
+        setEditReady(true)
+      })
+      .catch((failure) => {
+        if (!controller.signal.aborted)
+          setError(
+            failure instanceof Error ? failure.message : "Unable to load room."
+          )
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setEditLoading(false)
+      })
+    return () => controller.abort()
+  }, [editId, account.user])
 
   useEffect(() => {
     const activeUrls = urls.current
@@ -213,6 +261,7 @@ export function useListRoom() {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting.current) return
+    if (editId && !editReady) return
     const paise = Math.round(Number(form.rent) * 100)
     const issues: Record<string, string> = {}
     if (!photos.length) issues.photos = "Add at least one room photo."
@@ -279,8 +328,25 @@ export function useListRoom() {
           { type: "application/json" }
         )
       )
-      photos.forEach((photo) => body.append("images", photo.file))
-      await createRoom(body)
+      photos.forEach((photo) => {
+        if (photo.file) body.append("images", photo.file)
+      })
+      if (editId) {
+        body.append(
+          "retainedPhotoIds",
+          new Blob(
+            [
+              JSON.stringify(
+                photos
+                  .filter((photo) => photo.id != null)
+                  .map((photo) => photo.id)
+              ),
+            ],
+            { type: "application/json" }
+          )
+        )
+        await api(`/owner/properties/${editId}`, { method: "PUT", body }, true)
+      } else await createRoom(body)
       setSuccess(true)
       window.scrollTo({ top: 0, behavior: "smooth" })
     } catch (error) {
@@ -296,6 +362,8 @@ export function useListRoom() {
   }
   return {
     ...account,
+    editLoading,
+    editReady,
     form,
     change,
     photos,

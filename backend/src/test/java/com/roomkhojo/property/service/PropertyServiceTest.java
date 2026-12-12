@@ -25,6 +25,17 @@ import com.roomkhojo.property.repository.PropertyRepository;
 class PropertyServiceTest {
 
     @org.junit.jupiter.api.Test
+    void editingRequiresOwnerAndRejectsAnotherRoomsPhotos() {
+        PropertyService service = new PropertyService(repository, images, files, audit);
+        assertThrows(ResponseStatusException.class, () -> service.updateOwned(10L, 20L, null, List.of(5L), List.of()));
+        when(repository.lockOwned(10L, 20L)).thenReturn(true);
+        when(repository.activeImageIds(20L)).thenReturn(List.of(7L));
+        assertThrows(ResponseStatusException.class, () -> service.updateOwned(10L, 20L, null, List.of(5L), List.of()));
+        assertThrows(ResponseStatusException.class, () -> service.updateOwned(10L, 20L, null, List.of(), List.of()));
+        verifyNoInteractions(images, files, audit);
+    }
+
+    @org.junit.jupiter.api.Test
     void ownerCannotChangeOrDeleteAnotherOwnersRoom() {
         PropertyService service = new PropertyService(repository, images, files, audit);
         assertThrows(ResponseStatusException.class, () -> service.setAvailability(10L, 20L, false));

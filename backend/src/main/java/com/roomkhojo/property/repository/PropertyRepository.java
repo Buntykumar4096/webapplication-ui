@@ -151,6 +151,48 @@ public class PropertyRepository {
                 """, Map.of("owner", ownerId, "id", id, "status", available ? "PUBLISHED" : "BOOKED"));
     }
 
+    public boolean lockOwned(long ownerId, long id) {
+        return !jdbc.queryForList("SELECT property_id FROM properties WHERE property_id=:id AND owner_user_id=:owner AND is_active=TRUE AND status IN ('PUBLISHED','BOOKED') FOR UPDATE",
+                Map.of("id", id, "owner", ownerId), Long.class).isEmpty();
+    }
+
+    public Optional<PropertyCreateRequest> findOwnedFields(long ownerId, long id) {
+        return jdbc.query("SELECT * FROM properties WHERE property_id=:id AND owner_user_id=:owner AND is_active=TRUE AND status IN ('PUBLISHED','BOOKED')",
+                Map.of("id", id, "owner", ownerId), (rs, row) -> new PropertyCreateRequest(
+                        rs.getString("title"), rs.getString("category"), rs.getString("city"), rs.getString("locality"),
+                        rs.getLong("monthly_rent_paise"), rs.getString("description"), rs.getBigDecimal("latitude"), rs.getBigDecimal("longitude"),
+                        rs.getString("contact_phone"), rs.getBoolean("contact_consent"), rs.getString("address"), rs.getString("pin_code")))
+                .stream().findFirst();
+    }
+
+    public List<Long> activeImageIds(long id) {
+        return jdbc.queryForList("SELECT property_image_id FROM property_images WHERE property_id=:id AND status='ACTIVE' ORDER BY sort_order, property_image_id", Map.of("id", id), Long.class);
+    }
+
+    public void updateOwned(long ownerId, long id, PropertyCreateRequest request) {
+        var parameters = new MapSqlParameterSource().addValue("id", id).addValue("owner", ownerId)
+                .addValue("title", request.title().trim()).addValue("category", request.type()).addValue("city", request.city().trim())
+                .addValue("locality", request.locality().trim()).addValue("rent", request.monthlyRentPaise())
+                .addValue("description", request.description() == null ? "" : request.description().trim())
+                .addValue("latitude", request.latitude()).addValue("longitude", request.longitude()).addValue("address", request.address())
+                .addValue("pin", request.pinCode()).addValue("phone", request.contactPhone() == null || request.contactPhone().isBlank() ? null : request.contactPhone())
+                .addValue("consent", request.contactPhone() != null && !request.contactPhone().isBlank() && request.contactConsent());
+        jdbc.update("""
+                UPDATE properties SET title=:title, category=:category, city=:city, locality=:locality, monthly_rent_paise=:rent,
+                description=:description, latitude=:latitude, longitude=:longitude, address=:address, pin_code=:pin,
+                contact_phone=:phone, contact_consent=:consent, updated_by_user_id=:owner
+                WHERE property_id=:id AND owner_user_id=:owner AND is_active=TRUE
+                """, parameters);
+    }
+
+    public void retainImages(long id, List<Long> retained) {
+        jdbc.update("UPDATE property_images SET status='REMOVED' WHERE property_id=:id", Map.of("id", id));
+        for (int index = 0; index < retained.size(); index++) {
+            jdbc.update("UPDATE property_images SET status='ACTIVE', sort_order=:sort WHERE property_id=:id AND property_image_id=:image",
+                    Map.of("id", id, "image", retained.get(index), "sort", index));
+        }
+    }
+
     public int removeOwned(long ownerId, long id) {
         return jdbc.update("""
                 UPDATE properties SET is_active=FALSE, status='DELETED', updated_by_user_id=:owner

@@ -78,6 +78,37 @@ public class PropertyService {
         return repository.findByOwner(ownerId);
     }
 
+    public record EditablePhoto(long id, String url) { }
+    public record EditableRoom(PropertyCreateRequest property, List<EditablePhoto> photos) { }
+
+    @Transactional(readOnly = true)
+    public EditableRoom editable(long ownerId, long id) {
+        var fields = repository.findOwnedFields(ownerId, id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return new EditableRoom(fields, repository.activeImageIds(id).stream()
+                .map(imageId -> new EditablePhoto(imageId, "/api/v1/properties/images/" + imageId)).toList());
+    }
+
+    @Transactional
+    public void updateOwned(long ownerId, long id, PropertyCreateRequest request, List<Long> retained, List<MultipartFile> photos) {
+        if (!repository.lockOwned(ownerId, id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        int added = photos == null ? 0 : photos.size();
+        if (retained == null || retained.size() + added < 1 || retained.size() + added > 8
+                || retained.stream().distinct().count() != retained.size()
+                || !repository.activeImageIds(id).containsAll(retained)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Keep between 1 and 8 room photos");
+        }
+        var clean = added == 0 ? List.<byte[]>of() : images.sanitize(photos);
+        repository.updateOwned(ownerId, id, request);
+        repository.retainImages(id, retained);
+        for (int index = 0; index < clean.size(); index++) {
+            byte[] photo = clean.get(index);
+            try {
+                repository.addImage(id, files.store(photo), retained.size() + index, ownerId, photo.length, photoHash(photo));
+            } catch (IOException ex) { throw new IllegalStateException("Failed to save property photo", ex); }
+        }
+        audit.record(ownerId, "PROPERTY_UPDATED", "properties", id, "Owner updated room details and photos");
+    }
+
     @Transactional
     public void setAvailability(long ownerId, long id, boolean available) {
         if (repository.setAvailability(ownerId, id, available) == 0) {

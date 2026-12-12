@@ -1,4 +1,9 @@
 export const hindi: Record<string, string> = {
+  "Edit room": "कमरा एडिट करें",
+  "Save changes": "बदलाव सेव करें",
+  "Room updated successfully.": "कमरा अपडेट हो गया।",
+  "Your changes have been saved.": "आपके बदलाव सेव हो गए हैं।",
+  "Loading room details…": "कमरे की जानकारी लोड हो रही है…",
   "Photos are automatically compressed to less than 150 KB before storage.":
     "फोटो सेव करने से पहले अपने आप 150 KB से कम की हो जाएगी।",
   "Owner note": "मालिक का नोट",

@@ -47,6 +47,32 @@ test("homepage does not fetch rooms until a location is selected", async ({
 async function mockApi(page: Page, signedIn = true) {
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname
+    if (
+      path === "/api/v1/owner/properties/51" &&
+      route.request().method() === "GET"
+    )
+      return route.fulfill({
+        json: {
+          property: {
+            title: room.title,
+            type: "Single Room",
+            city: room.city,
+            locality: room.locality,
+            monthlyRentPaise: room.monthlyRentPaise,
+            description: room.description,
+            contactPhone: "9876543210",
+            contactConsent: true,
+            latitude: 25.6,
+            longitude: 85.1,
+            address: "Original address",
+            pinCode: "800016",
+          },
+          photos: [
+            { id: 1, url: "/api/v1/properties/images/1" },
+            { id: 2, url: "/api/v1/properties/images/2" },
+          ],
+        },
+      })
     if (path.includes("/properties/images/"))
       return route.fulfill({
         contentType: "image/svg+xml",
@@ -79,6 +105,37 @@ async function mockApi(page: Page, signedIn = true) {
     return route.fulfill({ json: [] })
   })
 }
+
+test("owner edit loads existing details and saves retained photos", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/profile")
+  await page.getByRole("link", { name: "Edit room", exact: true }).click()
+  await expect(page.getByLabel("Room title", { exact: false })).toHaveValue(
+    "Gallery room"
+  )
+  await expect(page.getByLabel("Monthly rent", { exact: false })).toHaveValue(
+    "5000"
+  )
+  await expect(
+    page.getByLabel("Your mobile number", { exact: false })
+  ).toHaveValue("9876543210")
+  await page.getByLabel("Room title", { exact: false }).fill("Updated room")
+  await page.getByRole("button", { name: "Remove photo 2" }).click()
+  const saved = page.waitForRequest(
+    (request) =>
+      request.method() === "PUT" &&
+      request.url().endsWith("/owner/properties/51")
+  )
+  await page.getByRole("button", { name: "Save changes", exact: true }).click()
+  const request = await saved
+  expect(request.postDataBuffer()?.toString()).toContain("retainedPhotoIds")
+  expect(request.postDataBuffer()?.toString()).toContain("Updated room")
+  await expect(
+    page.getByText("Room updated successfully.", { exact: true })
+  ).toBeVisible()
+})
 
 test("password visibility and clear sign-in confirmation", async ({ page }) => {
   await mockApi(page, false)

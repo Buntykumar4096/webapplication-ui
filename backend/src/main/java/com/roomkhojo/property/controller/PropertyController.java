@@ -72,6 +72,20 @@ public class PropertyController {
         return service.mine(userId(authentication));
     }
 
+    @GetMapping("/owner/properties/{id}")
+    public PropertyService.EditableRoom editable(Authentication authentication, @PathVariable long id) {
+        return service.editable(userId(authentication), id);
+    }
+
+    @PutMapping(value = "/owner/properties/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void update(Authentication authentication, @PathVariable long id,
+            @Valid @RequestPart("property") PropertyCreateRequest request,
+            @RequestPart("retainedPhotoIds") List<Long> retained,
+            @RequestPart(value = "images", required = false) List<MultipartFile> photos) {
+        service.updateOwned(userId(authentication), id, request, retained, photos);
+    }
+
     @PutMapping("/owner/properties/{id}/availability")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void availability(Authentication authentication, @PathVariable long id,

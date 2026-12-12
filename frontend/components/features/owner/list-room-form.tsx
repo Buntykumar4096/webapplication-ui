@@ -21,10 +21,31 @@ import { Textarea } from "@/components/ui/textarea"
 import { roomTypes } from "@/config/room-options"
 import { formatRent } from "@/lib/format"
 
-export default function ListRoomForm() {
+export default function ListRoomForm({ editId }: { editId?: number }) {
   const t = useT()
 
-  const listing = useListRoom()
+  const listing = useListRoom(editId)
+  if (editId && listing.user && (listing.editLoading || !listing.editReady))
+    return (
+      <main className="min-h-screen">
+        <WorkspaceHeader />
+        <div className="mx-auto max-w-xl p-6">
+          {listing.editLoading ? (
+            <p role="status">{t("Loading room details…")}</p>
+          ) : (
+            <>
+              <Alert>{listing.error}</Alert>
+              <Link
+                href="/profile"
+                className="mt-4 inline-block text-primary underline"
+              >
+                {t("My rooms")}
+              </Link>
+            </>
+          )}
+        </div>
+      </main>
+    )
   if (listing.loading || !listing.user)
     return (
       <main className="min-h-screen">
@@ -56,7 +77,11 @@ export default function ListRoomForm() {
         <Card className="mx-4 my-12 max-w-xl p-7 text-center sm:mx-auto">
           <CheckCircle2 className="mx-auto mb-5 size-14 text-success" />
           <h1 className="text-3xl font-bold tracking-tight">
-            {t("Your room is ready to find.")}
+            {t(
+              editId
+                ? "Room updated successfully."
+                : "Your room is ready to find."
+            )}
           </h1>
           <div className="my-6 overflow-hidden rounded-lg border border-border text-left">
             <RoomImage
@@ -80,7 +105,11 @@ export default function ListRoomForm() {
             </div>
           </div>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            {t("Your room has been added and can now be found by location.")}
+            {t(
+              editId
+                ? "Your changes have been saved."
+                : "Your room has been added and can now be found by location."
+            )}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button asChild>
@@ -98,7 +127,7 @@ export default function ListRoomForm() {
         <div className="mx-auto max-w-6xl px-4 py-9 sm:px-6">
           <PageHeader
             eyebrow={t("FOR ROOM OWNERS")}
-            title={t("List your room")}
+            title={t(editId ? "Edit room" : "List your room")}
           />
           <div className="mt-7 grid items-start gap-6">
             <Card className="p-5 sm:p-8">
@@ -431,7 +460,13 @@ export default function ListRoomForm() {
                     size="lg"
                     disabled={listing.saving || listing.loading}
                   >
-                    {listing.saving ? t("Adding room…") : t("Add room")}
+                    {t(
+                      listing.saving
+                        ? "Please wait…"
+                        : editId
+                          ? "Save changes"
+                          : "Add room"
+                    )}
                     <ArrowRight className="size-4" />
                   </Button>
                 </div>

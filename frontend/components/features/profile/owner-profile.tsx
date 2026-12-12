@@ -200,6 +200,11 @@ export default function OwnerProfile() {
                           onView={() => setSelected(room)}
                         />
                         <div className="mt-3 grid gap-2 rounded-lg border border-border bg-card p-3">
+                          <Button asChild variant="outline">
+                            <Link href={`/edit-room/${room.id}`}>
+                              {t("Edit room")}
+                            </Link>
+                          </Button>
                           <p className="text-sm font-semibold text-primary">
                             {t(
                               room.status === "BOOKED"
