@@ -34,3 +34,4 @@ After supplying secrets and deploying:
 No local user data or photos are automatically copied to the cloud database. Render Free sleeps after inactivity, so the next request can have a cold-start delay.
 
 References: https://render.com/docs/free and https://cloudinary.com/documentation/upload_images
+Cloudinary live verification (12 December 2026): `roomkhojo` API key was assigned the Manager folder role through Admin API, then the owner changed its global role back to Media Library User. A signed upload specifying `asset_folder=roomkhojo` succeeded, CDN GET returned 200, and signed destroy returned `ok`. The temporary test image was removed. Folder roles must be assigned through Admin API; Console folder sharing manages users/groups, not API keys.

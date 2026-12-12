@@ -37,6 +37,7 @@ class CloudinaryStorageTest {
                                     URLDecoder.decode(pair[1], StandardCharsets.UTF_8)));
                     assertEquals("test-key", form.remove("api_key"));
                     assertEquals("data:image/jpeg;base64,AQID", form.remove("file"));
+                    assertEquals("roomkhojo", form.get("asset_folder"));
                     String signature = form.remove("signature");
                     String input = form.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue())
                             .collect(Collectors.joining("&")) + "test-secret";

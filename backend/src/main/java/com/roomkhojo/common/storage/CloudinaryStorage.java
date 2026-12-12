@@ -59,6 +59,7 @@ public class CloudinaryStorage implements PhotoStorage {
     public String store(byte[] data) throws IOException {
         String publicId = "roomkhojo/" + UUID.randomUUID();
         var parameters = new TreeMap<String, String>();
+        parameters.put("asset_folder", "roomkhojo");
         parameters.put("public_id", publicId);
         parameters.put("overwrite", "false");
         parameters.put("timestamp", Long.toString(Instant.now().getEpochSecond()));
