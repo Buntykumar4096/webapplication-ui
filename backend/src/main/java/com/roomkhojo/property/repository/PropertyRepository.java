@@ -67,7 +67,8 @@ public class PropertyRepository {
                 """, parameters, keys, new String[] {"property_image_id"});
         long id = Objects.requireNonNull(keys.getKey()).longValue();
         jdbc.update("UPDATE property_images SET file_url = :url WHERE property_image_id = :id",
-                Map.of("url", "/api/v1/properties/images/" + id, "id", id));
+                Map.of("url", storageKey.startsWith("https://res.cloudinary.com/")
+                        ? storageKey : "/api/v1/properties/images/" + id, "id", id));
     }
 
     public void addOwnerRole(long userId) {

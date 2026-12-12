@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.roomkhojo.common.storage.FileStorage;
+import com.roomkhojo.common.storage.PhotoStorage;
 import com.roomkhojo.common.audit.AuditRepository;
 import com.roomkhojo.property.dto.request.PropertyCreateRequest;
 import com.roomkhojo.property.dto.request.PropertySearchRequest;
@@ -27,10 +27,10 @@ public class PropertyService {
 
     private final PropertyRepository repository;
     private final ImageService images;
-    private final FileStorage files;
+    private final PhotoStorage files;
     private final AuditRepository audit;
 
-    public PropertyService(PropertyRepository repository, ImageService images, FileStorage files, AuditRepository audit) {
+    public PropertyService(PropertyRepository repository, ImageService images, PhotoStorage files, AuditRepository audit) {
         this.repository = repository;
         this.images = images;
         this.files = files;

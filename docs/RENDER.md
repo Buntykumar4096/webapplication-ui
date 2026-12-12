@@ -1,37 +1,36 @@
-# Render free backend deployment
+# Render backend deployment
 
-The account owner authorized free services only. The root `render.yaml` now declares one Free Docker web service and no paid services or disks.
+Only free Render compute is authorized. `render.yaml` declares one Free Docker web service, no paid service and no disk.
 
-## Remaining prerequisites
+## Database
 
-Deployment is not ready for real room uploads yet. Render Free has an ephemeral filesystem: uploaded photos disappear on restart, redeploy or idle shutdown. An external persistent photo-storage adapter must be configured and tested before enabling uploads online. The current backend still uses local file storage.
+Existing Aiven MySQL 8.4.13 service `mysql-2615f988` has a separate `roomkhojo` database. All seven Flyway migrations completed successfully on 12 December 2026. The database-connected local API returned health UP and properties HTTP 200. Existing databases were not modified.
 
-An external persistent MySQL database is also required. Supply `DATABASE_URL` as a JDBC MySQL URL with the provider-required TLS options, plus `MYSQL_USER` and `MYSQL_PASSWORD`, using Render secret environment settings. Do not commit credentials. Validate Flyway migrations against the chosen provider before deployment; a MySQL-compatible provider must not be assumed fully compatible without testing.
+The Docker runtime imports the public Aiven CA into Java's trust store. The Blueprint specifies the JDBC endpoint with `sslMode=VERIFY_IDENTITY` and application user `roomkhojo_app`. Set Render `MYSQL_PASSWORD` from ignored `.local-mysql/aiven-app.env`. This user has privileges only on `roomkhojo`.
 
-Render Free Postgres is not a replacement for this MySQL application and expires after 30 days. No paid fallback is authorized.
+The Aiven dashboard showed 30-day trial credits. Permanent free status is not verified. No plan/billing changes were made.
 
-## Build and integration
+## Photos
 
-`backend/Dockerfile` builds Java 17 with Maven and runs tests. The API honors Render's `PORT`, forwarded HTTPS headers and secure refresh cookies. `/healthz` checks database connectivity. The Docker image has not been built locally because Docker is unavailable.
+The Blueprint selects `PHOTO_STORAGE=cloudinary`. Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` as Render environment secrets. For local cloud testing, fill ignored `.local-mysql/cloudinary.env`. Never put API secrets into frontend variables or Git.
 
-Use only the `Buntykumar4096` GitHub account for the private source repository. Render access must be connected before provisioning. The native Render CLI was blocked by Windows Application Control; use an authorized connection or dashboard.
+The backend sanitizes photos to JPEG and sends signed HTTPS upload requests to Cloudinary. Aiven stores the Cloudinary URL and file metadata, not photo bytes. The existing image endpoint serves these photos; only URLs from the configured Cloudinary account and the application's generated path are allowed. Transaction rollback requests deletion of uploaded assets. Cleanup is best effort: interrupted requests or cleanup outages can leave orphaned assets for later review.
 
-After external storage is configured and the service is healthy:
+Local development defaults to `PHOTO_STORAGE=local`. Switching providers does not automatically migrate existing local file references. The new cloud database has no legacy photos. Live Cloudinary upload/persistence verification requires account credentials and remains pending.
+
+## Deployment and checks
+
+`backend/Dockerfile` builds Java 17 and runs Maven tests. Docker is unavailable locally; verify the image build on Render. The API honors Render's PORT, forwarded HTTPS headers and secure refresh cookies. `/healthz` checks database connectivity.
+
+Use only `Buntykumar4096/roomkhojo-backend`. Authenticated Render access remains required. The native CLI was blocked by Windows Application Control; use an authorized connector or dashboard.
+
+After supplying secrets and deploying:
 
 1. Verify `/healthz` and `/api/v1/properties`.
 2. Set Vercel production `API_ORIGIN` to the Render HTTPS origin and redeploy the existing frontend.
-3. Verify signup/login, listing/photo upload, logout and photo persistence after a service restart through the Vercel hostname.
+3. Verify signup/login, room/photo upload, logout and image loading through the Vercel hostname.
+4. Restart Render and confirm uploaded photos still load from Cloudinary.
 
-No local accounts, photos or database backups are automatically migrated.
+No local user data or photos are automatically copied to the cloud database. Render Free sleeps after inactivity, so the next request can have a cold-start delay.
 
-Render Free limitations: https://render.com/docs/free
-
-## Existing Aiven service verified on 12 December 2026
-
-Service `mysql-2615f988` (MySQL 8.4.13) now has a separate `roomkhojo` database. All seven Flyway migrations completed successfully; nine tables including migration history exist. The API connected with `sslMode=VERIFY_IDENTITY`; `/healthz` returned UP and the properties endpoint returned HTTP 200. Existing databases were not modified.
-
-The Docker runtime imports the supplied public Aiven CA into Java's trust store. The Blueprint contains the nonsecret JDBC endpoint and application username. Set Render `MYSQL_PASSWORD` from the ignored local `.local-mysql/aiven-app.env`, not from the Aiven administrator account. This generated user has privileges only on `roomkhojo`.
-
-The supplied dashboard showed an active 30-day trial with trial credits. This service has not been verified as permanently free. No plan or billing changes were made. Review the Aiven service cost before relying on it beyond the trial.
-
-The successful cloud-database API test ran locally; the backend is not yet deployed on Render. Persistent photo storage and authenticated Render access remain prerequisites. Credentials and trust-store files remain ignored; only the public CA certificate is committed.
+References: https://render.com/docs/free and https://cloudinary.com/documentation/upload_images

@@ -8,11 +8,13 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
-public class FileStorage {
+@ConditionalOnProperty(name = "app.photo-storage", havingValue = "local", matchIfMissing = true)
+public class FileStorage implements PhotoStorage {
 
     private final Path root;
 

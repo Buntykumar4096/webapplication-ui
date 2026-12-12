@@ -1,5 +1,5 @@
-# Free API compute only. External persistent MySQL and photo storage are required.
-# Do not deploy with local photo storage: Render Free discards local files.
+# Free API compute with external Aiven MySQL and Cloudinary photos.
+# Cloudinary credentials must be supplied before the service can start.
 services:
   - type: web
     name: roomkhojo-api
@@ -24,3 +24,12 @@ services:
         value: "true"
       - key: APP_ORIGIN
         value: https://roomkhojo-beta.vercel.app
+
+      - key: PHOTO_STORAGE
+        value: cloudinary
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

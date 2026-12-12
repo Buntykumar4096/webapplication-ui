@@ -8,7 +8,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import com.roomkhojo.common.storage.FileStorage;
+import com.roomkhojo.common.storage.PhotoStorage;
 import com.roomkhojo.property.repository.LegacyImageRepository;
 
 /** Copies legacy database blobs before clearing them; failure stops startup for a safe retry. */
@@ -16,10 +16,10 @@ import com.roomkhojo.property.repository.LegacyImageRepository;
 public class LegacyImageMigration implements ApplicationRunner {
 
     private final LegacyImageRepository repository;
-    private final FileStorage files;
+    private final PhotoStorage files;
     private final TransactionTemplate transactions;
 
-    public LegacyImageMigration(LegacyImageRepository repository, FileStorage files, TransactionTemplate transactions) {
+    public LegacyImageMigration(LegacyImageRepository repository, PhotoStorage files, TransactionTemplate transactions) {
         this.repository = repository;
         this.files = files;
         this.transactions = transactions;

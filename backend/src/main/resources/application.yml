@@ -24,3 +24,9 @@ app:
   allowed-origin: ${APP_ORIGIN:http://localhost:3001}
   upload-dir: ${UPLOAD_DIR:./uploads}
   geocoding-url: ${GEOCODING_URL:https://nominatim.openstreetmap.org}
+
+  photo-storage: ${PHOTO_STORAGE:local}
+  cloudinary:
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+    api-key: ${CLOUDINARY_API_KEY:}
+    api-secret: ${CLOUDINARY_API_SECRET:}
