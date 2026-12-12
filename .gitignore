@@ -1,0 +1,15 @@
+node_modules/
+.next/
+target/
+.env
+.env.local
+*.log
+
+.m2repo/
+frontend/tsconfig.tsbuildinfo
+backend/uploads/
+.local-mysql/
+mysql-server.zip
+frontend/test-results/
+frontend/playwright-report/
+.vercel/

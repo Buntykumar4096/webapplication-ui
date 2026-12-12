@@ -1,0 +1,140 @@
+package com.roomkhojo.property.service;
+
+import java.io.IOException;
+import java.nio.file.NoSuchFileException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.roomkhojo.common.storage.FileStorage;
+import com.roomkhojo.common.audit.AuditRepository;
+import com.roomkhojo.property.dto.request.PropertyCreateRequest;
+import com.roomkhojo.property.dto.request.PropertySearchRequest;
+import com.roomkhojo.property.dto.response.ContactResponse;
+import com.roomkhojo.property.dto.response.PropertyCreatedResponse;
+import com.roomkhojo.property.dto.response.PropertyResponse;
+import com.roomkhojo.property.repository.PropertyRepository;
+
+@Service
+public class PropertyService {
+
+    private final PropertyRepository repository;
+    private final ImageService images;
+    private final FileStorage files;
+    private final AuditRepository audit;
+
+    public PropertyService(PropertyRepository repository, ImageService images, FileStorage files, AuditRepository audit) {
+        this.repository = repository;
+        this.images = images;
+        this.files = files;
+        this.audit = audit;
+    }
+
+    @Transactional
+    public PropertyCreatedResponse create(long ownerId, PropertyCreateRequest request, List<MultipartFile> photos) {
+        List<byte[]> clean = images.sanitize(photos);
+        long id = repository.create(ownerId, request);
+        for (int i = 0; i < clean.size(); i++) {
+            try {
+                byte[] photo = clean.get(i);
+                repository.addImage(id, files.store(photo), i, ownerId, photo.length, photoHash(photo));
+            } catch (IOException ex) {
+                throw new IllegalStateException("Failed to save property photo", ex);
+            }
+        }
+        repository.addOwnerRole(ownerId);
+        audit.record(ownerId, "PROPERTY_CREATED", "properties", id, "Room listing created");
+        return new PropertyCreatedResponse(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PropertyResponse> search(PropertySearchRequest request) {
+        validateSearch(request);
+        return repository.search(request);
+    }
+
+    @Transactional(readOnly = true)
+    public PropertyResponse detail(long id) {
+        return repository.findPublished(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PropertyResponse> mine(long ownerId) {
+        return repository.findByOwner(ownerId);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] image(long id) {
+        String key = repository.findImageKey(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        try {
+            return files.read(key);
+        } catch (NoSuchFileException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        } catch (IOException ex) {
+            throw new IllegalStateException("Failed to read property photo", ex);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public ContactResponse contact(long id) {
+        return new ContactResponse(repository.findContact(id).orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Owner has not enabled phone contact")));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PropertyResponse> savedDetails(long userId) {
+        return repository.findSavedDetails(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Long> saved(long userId) {
+        return repository.findSavedIds(userId);
+    }
+
+    @Transactional
+    public void save(long userId, long propertyId) {
+        int inserted = repository.save(userId, propertyId);
+        if (inserted == 0 && !repository.isSaved(userId, propertyId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        if (inserted > 0) {
+            audit.record(userId, "PROPERTY_SAVED", "properties", propertyId, "Room saved");
+        }
+    }
+
+    @Transactional
+    public void unsave(long userId, long propertyId) {
+        repository.unsave(userId, propertyId);
+        audit.record(userId, "PROPERTY_UNSAVED", "properties", propertyId, "Room removed from saved rooms");
+    }
+
+    private String photoHash(byte[] photo) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(photo));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is unavailable", ex);
+        }
+    }
+
+    private void validateSearch(PropertySearchRequest request) {
+        Double lat = request.lat();
+        Double lon = request.lon();
+        boolean invalidCoordinates = (lat == null) != (lon == null)
+                || (lat != null && (!Double.isFinite(lat) || !Double.isFinite(lon)
+                || lat < -90 || lat > 90 || lon < -180 || lon > 180));
+        if (invalidCoordinates || !Double.isFinite(request.radiusKm()) || request.radiusKm() <= 0
+                || request.radiusKm() > 20 || request.page() < 0 || request.page() > 10000
+                || request.size() < 1 || request.size() > 100
+                || (request.maxRentPaise() != null && request.maxRentPaise() < 0)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid search parameters");
+        }
+    }
+}

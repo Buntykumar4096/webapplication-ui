@@ -1,0 +1,189 @@
+package com.roomkhojo.property.repository;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.stereotype.Repository;
+
+import com.roomkhojo.property.dto.request.PropertyCreateRequest;
+import com.roomkhojo.property.dto.request.PropertySearchRequest;
+import com.roomkhojo.property.dto.response.PropertyResponse;
+import com.roomkhojo.property.mapper.PropertyRowMapper;
+
+@Repository
+public class PropertyRepository {
+
+    private static final String SELECT_PROPERTY = """
+            SELECT p.*, (SELECT i.property_image_id FROM property_images i WHERE i.property_id = p.property_id AND i.status = 'ACTIVE'
+                         ORDER BY i.sort_order, i.property_image_id LIMIT 1) image_id
+            """;
+    private static final String SELECT_WITHOUT_DISTANCE = SELECT_PROPERTY + ", NULL distance_km ";
+
+    private final NamedParameterJdbcTemplate jdbc;
+    private final PropertyRowMapper mapper;
+
+    public PropertyRepository(NamedParameterJdbcTemplate jdbc, PropertyRowMapper mapper) {
+        this.jdbc = jdbc;
+        this.mapper = mapper;
+    }
+
+    public long create(long ownerId, PropertyCreateRequest request) {
+        MapSqlParameterSource parameters = new MapSqlParameterSource()
+                .addValue("ownerId", ownerId).addValue("title", request.title().trim())
+                .addValue("type", request.type().trim()).addValue("city", request.city().trim())
+                .addValue("locality", request.locality().trim()).addValue("rent", request.monthlyRentPaise())
+                .addValue("description", request.description() == null ? "" : request.description().trim())
+                .addValue("latitude", request.latitude()).addValue("longitude", request.longitude())
+                .addValue("address", request.address() == null ? null : request.address().trim()).addValue("pinCode", request.pinCode())
+                .addValue("phone", request.contactPhone() == null || request.contactPhone().isBlank() ? null : request.contactPhone())
+                .addValue("consent", request.contactPhone() != null && !request.contactPhone().isBlank() && request.contactConsent());
+        KeyHolder keys = new GeneratedKeyHolder();
+        jdbc.update("""
+                INSERT INTO properties(owner_user_id, title, category, city, locality, monthly_rent_paise,
+                                       description, latitude, longitude, contact_phone, contact_consent, created_by_user_id, updated_by_user_id, address, pin_code)
+                VALUES (:ownerId, :title, :type, :city, :locality, :rent,
+                        :description, :latitude, :longitude, :phone, :consent, :ownerId, :ownerId, :address, :pinCode)
+                """, parameters, keys, new String[] {"property_id"});
+        return Objects.requireNonNull(keys.getKey()).longValue();
+    }
+
+    public void addImage(long propertyId, String storageKey, int sortOrder, long ownerId, long size, String hash) {
+        KeyHolder keys = new GeneratedKeyHolder();
+        MapSqlParameterSource parameters = new MapSqlParameterSource()
+                .addValue("propertyId", propertyId).addValue("storageKey", storageKey)
+                .addValue("sortOrder", sortOrder).addValue("ownerId", ownerId)
+                .addValue("size", size).addValue("hash", hash);
+        jdbc.update("""
+                INSERT INTO property_images(property_id, storage_key, sort_order, file_name, mime_type,
+                    file_size_bytes, file_hash, uploaded_by_user_id, created_by_user_id, updated_by_user_id)
+                VALUES (:propertyId, :storageKey, :sortOrder, :storageKey, 'image/jpeg',
+                    :size, :hash, :ownerId, :ownerId, :ownerId)
+                """, parameters, keys, new String[] {"property_image_id"});
+        long id = Objects.requireNonNull(keys.getKey()).longValue();
+        jdbc.update("UPDATE property_images SET file_url = :url WHERE property_image_id = :id",
+                Map.of("url", "/api/v1/properties/images/" + id, "id", id));
+    }
+
+    public void addOwnerRole(long userId) {
+        jdbc.update("""
+                INSERT IGNORE INTO user_roles(user_id, role_id, created_by_user_id, updated_by_user_id)
+                SELECT :userId, role_id, :userId, :userId FROM roles WHERE role_code = 'OWNER' AND status = 'ACTIVE'
+                """, Map.of("userId", userId));
+    }
+
+    public List<PropertyResponse> search(PropertySearchRequest request) {
+        StringBuilder sql = new StringBuilder(SELECT_PROPERTY);
+        MapSqlParameterSource parameters = new MapSqlParameterSource();
+        String locationMatch = "FALSE";
+        if (request.location() != null && !request.location().isBlank()) {
+            java.util.List<String> matches = new java.util.ArrayList<>();
+            String[] terms = request.location().split(",");
+            for (int i = 0; i < Math.min(terms.length, 20); i++) {
+                String term = terms[i].trim();
+                if (term.isBlank()) continue;
+                String parameter = "location" + i;
+                matches.add("(p.city LIKE :" + parameter + " ESCAPE '!' OR p.locality LIKE :" + parameter
+                        + " ESCAPE '!' OR p.pin_code LIKE :" + parameter + " ESCAPE '!' OR p.address LIKE :"
+                        + parameter + " ESCAPE '!')");
+                parameters.addValue(parameter, "%" + term.replace("!", "!!").replace("%", "!%")
+                        .replace("_", "!_") + "%");
+            }
+            if (!matches.isEmpty()) locationMatch = "(" + String.join(" OR ", matches) + ")";
+        }
+        sql.append(", ").append(locationMatch).append(" AS location_match ");
+        if (request.lat() != null) {
+            sql.append("""
+                    , (6371 * 2 * ASIN(SQRT(LEAST(1,
+                      POW(SIN(RADIANS(p.latitude - :lat) / 2), 2)
+                      + COS(RADIANS(:lat)) * COS(RADIANS(p.latitude))
+                      * POW(SIN(RADIANS(p.longitude - :lon) / 2), 2))))) distance_km
+                    """);
+            parameters.addValue("lat", request.lat()).addValue("lon", request.lon());
+        } else {
+            sql.append(", NULL distance_km");
+        }
+        sql.append(" FROM properties p WHERE p.status = 'PUBLISHED' AND p.is_active = TRUE");
+        if (request.maxRentPaise() != null) {
+            sql.append(" AND p.monthly_rent_paise <= :maxRent");
+            parameters.addValue("maxRent", request.maxRentPaise());
+        }
+        if (request.type() != null && !request.type().isBlank()) {
+            sql.append(" AND p.category = :type");
+            parameters.addValue("type", request.type());
+        }
+        if (request.lat() != null) {
+            sql.append(" HAVING distance_km <= :radius OR location_match = TRUE ORDER BY CASE WHEN distance_km <= :radius THEN 0 ELSE 1 END, distance_km IS NULL, distance_km ASC, p.property_id DESC");
+            parameters.addValue("radius", request.radiusKm());
+        } else {
+            sql.append(request.location() == null || request.location().isBlank() ? "" : " HAVING location_match = TRUE");
+            sql.append(" ORDER BY p.created_at DESC, p.property_id DESC");
+        }
+        sql.append(" LIMIT :size OFFSET :offset");
+        parameters.addValue("size", request.size()).addValue("offset", request.page() * request.size());
+        return jdbc.query(sql.toString(), parameters, mapper);
+    }
+
+    public Optional<PropertyResponse> findPublished(long id) {
+        return jdbc.query(SELECT_WITHOUT_DISTANCE + """
+                FROM properties p WHERE p.property_id = :id AND p.status = 'PUBLISHED' AND p.is_active = TRUE
+                """, Map.of("id", id), mapper).stream().findFirst();
+    }
+
+    public List<PropertyResponse> findByOwner(long ownerId) {
+        return jdbc.query(SELECT_WITHOUT_DISTANCE + """
+                FROM properties p WHERE p.owner_user_id = :ownerId AND p.status = 'PUBLISHED' AND p.is_active = TRUE
+                ORDER BY p.property_id DESC
+                """, Map.of("ownerId", ownerId), mapper);
+    }
+
+    public Optional<String> findImageKey(long id) {
+        return jdbc.query("""
+                SELECT i.storage_key FROM property_images i JOIN properties p ON p.property_id = i.property_id
+                WHERE i.property_image_id = :id AND i.status = 'ACTIVE' AND p.status = 'PUBLISHED' AND p.is_active = TRUE AND i.storage_key IS NOT NULL
+                """, Map.of("id", id), (rs, rowNum) -> rs.getString(1)).stream().findFirst();
+    }
+
+    public Optional<String> findContact(long id) {
+        return jdbc.query("""
+                SELECT contact_phone FROM properties
+                WHERE property_id = :id AND is_active = TRUE AND status = 'PUBLISHED' AND contact_consent = TRUE AND contact_phone IS NOT NULL AND contact_phone <> ''
+                """, Map.of("id", id), (rs, rowNum) -> rs.getString(1)).stream().findFirst();
+    }
+
+    public List<PropertyResponse> findSavedDetails(long userId) {
+        return jdbc.query(SELECT_WITHOUT_DISTANCE + """
+                FROM properties p JOIN saved_properties s ON s.property_id = p.property_id
+                WHERE s.user_id = :userId AND p.status = 'PUBLISHED' AND p.is_active = TRUE
+                ORDER BY s.created_at DESC LIMIT 100
+                """, Map.of("userId", userId), mapper);
+    }
+
+    public List<Long> findSavedIds(long userId) {
+        return jdbc.queryForList("SELECT property_id FROM saved_properties WHERE user_id = :userId",
+                Map.of("userId", userId), Long.class);
+    }
+
+    public int save(long userId, long propertyId) {
+        return jdbc.update("""
+                INSERT IGNORE INTO saved_properties(user_id, property_id, created_by_user_id, updated_by_user_id)
+                SELECT :userId, property_id, :userId, :userId FROM properties WHERE property_id = :propertyId AND status = 'PUBLISHED' AND is_active = TRUE
+                """, Map.of("userId", userId, "propertyId", propertyId));
+    }
+
+    public boolean isSaved(long userId, long propertyId) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*) FROM saved_properties WHERE user_id = :userId AND property_id = :propertyId
+                """, Map.of("userId", userId, "propertyId", propertyId), Integer.class) > 0;
+    }
+
+    public void unsave(long userId, long propertyId) {
+        jdbc.update("DELETE FROM saved_properties WHERE user_id = :userId AND property_id = :propertyId",
+                Map.of("userId", userId, "propertyId", propertyId));
+    }
+}

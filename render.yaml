@@ -1,0 +1,26 @@
+# Free API compute only. External persistent MySQL and photo storage are required.
+# Do not deploy with local photo storage: Render Free discards local files.
+services:
+  - type: web
+    name: roomkhojo-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: DATABASE_URL
+        sync: false
+      - key: MYSQL_USER
+        sync: false
+      - key: MYSQL_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: APP_ORIGIN
+        value: https://roomkhojo-beta.vercel.app

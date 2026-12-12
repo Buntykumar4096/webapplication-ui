@@ -1,0 +1,33 @@
+package com.roomkhojo.property.dto.request;
+
+import java.math.BigDecimal;
+
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+
+public record PropertyCreateRequest(
+        @NotBlank @Size(max = 100) String title,
+        @NotBlank @Size(max = 50) String type,
+        @NotBlank @Size(max = 100) String city,
+        @NotBlank @Size(max = 100) String locality,
+        @NotNull @Positive @Max(1000000000) Long monthlyRentPaise,
+        @Size(max = 500) String description,
+        @DecimalMin("-90") @DecimalMax("90") BigDecimal latitude,
+        @DecimalMin("-180") @DecimalMax("180") BigDecimal longitude,
+        @Pattern(regexp = "(?:[0-9]{10})?") String contactPhone,
+        boolean contactConsent,
+        @Size(max = 300) String address,
+        @Pattern(regexp = "[1-9][0-9]{5}", message = "Enter a valid 6-digit PIN code") String pinCode) {
+
+    @AssertTrue(message = "Latitude and longitude must be supplied together")
+    public boolean isCoordinatePairValid() {
+        return (latitude == null) == (longitude == null);
+    }
+}
