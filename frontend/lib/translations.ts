@@ -1,4 +1,6 @@
 export const hindi: Record<string, string> = {
+  "Photos are automatically compressed to less than 150 KB before storage.":
+    "फोटो सेव करने से पहले अपने आप 150 KB से कम की हो जाएगी।",
   "Owner note": "मालिक का नोट",
   "Owner note (optional)": "मालिक का नोट (वैकल्पिक)",
   "This note will be visible to people viewing your room. Maximum 500 characters.":

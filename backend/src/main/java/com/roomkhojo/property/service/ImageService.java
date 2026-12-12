@@ -1,6 +1,7 @@
 package com.roomkhojo.property.service;
 
 import java.awt.Color;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -11,6 +12,8 @@ import java.util.Locale;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.IIOImage;
 import javax.imageio.stream.ImageInputStream;
 
 import org.springframework.http.HttpStatus;
@@ -20,6 +23,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ImageService {
+    static final int MAX_STORED_BYTES = 150000;
+    private static final int MAX_EDGE = 1600;
 
     public List<byte[]> sanitize(List<MultipartFile> files) {
         if (files == null || files.isEmpty() || files.size() > 8) {
@@ -53,24 +58,65 @@ public class ImageService {
                 if (width < 1 || height < 1 || (long) width * height > 24000000) {
                     throw bad("Photo dimensions are too large");
                 }
-                BufferedImage source = reader.read(0);
-                BufferedImage clean = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-                var graphics = clean.createGraphics();
+                var readParameters = reader.getDefaultReadParam();
+                int sample = Math.max(1, Math.max(width, height) / MAX_EDGE);
+                readParameters.setSourceSubsampling(sample, sample, 0, 0);
+                BufferedImage source = reader.read(0, readParameters);
                 try {
-                    graphics.setColor(Color.WHITE);
-                    graphics.fillRect(0, 0, width, height);
-                    graphics.drawImage(source, 0, 0, null);
+                    return compress(source);
                 } finally {
-                    graphics.dispose();
+                    source.flush();
                 }
-                ByteArrayOutputStream output = new ByteArrayOutputStream();
-                ImageIO.write(clean, "jpeg", output);
-                return output.toByteArray();
             } finally {
                 reader.dispose();
             }
         } catch (IOException ex) {
             throw bad("Unable to read photo");
+        }
+    }
+
+    private byte[] compress(BufferedImage source) throws IOException {
+        double scale = Math.min(1.0, (double) MAX_EDGE / Math.max(source.getWidth(), source.getHeight()));
+        int width = Math.max(1, (int) Math.round(source.getWidth() * scale));
+        int height = Math.max(1, (int) Math.round(source.getHeight() * scale));
+        while (true) {
+            BufferedImage resized = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+            var graphics = resized.createGraphics();
+            try {
+                graphics.setColor(Color.WHITE);
+                graphics.fillRect(0, 0, width, height);
+                graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                graphics.drawImage(source, 0, 0, width, height, null);
+            } finally {
+                graphics.dispose();
+            }
+            try {
+                for (float quality : new float[] {0.85f, 0.70f, 0.55f, 0.40f}) {
+                    byte[] result = jpeg(resized, quality);
+                    if (result.length < MAX_STORED_BYTES) return result;
+                }
+            } finally {
+                resized.flush();
+            }
+            if (width == 1 && height == 1) throw new IOException("Unable to compress photo");
+            width = Math.max(1, (int) (width * 0.75));
+            height = Math.max(1, (int) (height * 0.75));
+        }
+    }
+
+    private byte[] jpeg(BufferedImage image, float quality) throws IOException {
+        var writer = ImageIO.getImageWritersByFormatName("jpeg").next();
+        var bytes = new ByteArrayOutputStream();
+        try (var output = ImageIO.createImageOutputStream(bytes)) {
+            writer.setOutput(output);
+            var parameters = writer.getDefaultWriteParam();
+            parameters.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+            parameters.setCompressionQuality(quality);
+            writer.write(null, new IIOImage(image, null, null), parameters);
+            output.flush();
+            return bytes.toByteArray();
+        } finally {
+            writer.dispose();
         }
     }
 
