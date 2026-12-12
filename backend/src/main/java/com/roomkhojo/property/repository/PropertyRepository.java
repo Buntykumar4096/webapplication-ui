@@ -143,6 +143,17 @@ public class PropertyRepository {
                 """, Map.of("ownerId", ownerId), mapper);
     }
 
+    public List<String> findPhotoUrls(long id, Long userId) {
+        var parameters = new org.springframework.jdbc.core.namedparam.MapSqlParameterSource()
+                .addValue("id", id).addValue("userId", userId);
+        return jdbc.query("""
+                SELECT i.property_image_id FROM property_images i JOIN properties p ON p.property_id=i.property_id
+                WHERE p.property_id=:id AND p.is_active=TRUE AND i.status='ACTIVE'
+                  AND (p.status='PUBLISHED' OR p.owner_user_id=:userId)
+                ORDER BY i.sort_order, i.property_image_id
+                """, parameters, (rs, row) -> "/api/v1/properties/images/" + rs.getLong(1));
+    }
+
     public Optional<String> findImageKey(long id) {
         return jdbc.query("""
                 SELECT i.storage_key FROM property_images i JOIN properties p ON p.property_id = i.property_id

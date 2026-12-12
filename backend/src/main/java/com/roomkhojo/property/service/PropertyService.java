@@ -66,6 +66,11 @@ public class PropertyService {
     }
 
     @Transactional(readOnly = true)
+    public List<String> photos(long id, Long userId) {
+        return repository.findPhotoUrls(id, userId);
+    }
+
+    @Transactional(readOnly = true)
     public List<PropertyResponse> mine(long ownerId) {
         return repository.findByOwner(ownerId);
     }

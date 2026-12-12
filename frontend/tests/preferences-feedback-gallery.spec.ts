@@ -1,0 +1,137 @@
+import { test, expect, type Page } from "@playwright/test"
+
+const room = {
+  id: 51,
+  title: "Gallery room",
+  type: "Room",
+  city: "Patna",
+  locality: "Rajendra Nagar",
+  monthlyRentPaise: 500000,
+  description: "Two room photos",
+  imageUrl: "/api/v1/properties/images/1",
+  distanceKm: null,
+  createdAt: "2026-12-12T00:00:00Z",
+  address: null,
+  pinCode: null,
+}
+async function mockApi(page: Page, signedIn = true) {
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.includes("/properties/images/"))
+      return route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="green"/></svg>',
+      })
+    if (path.endsWith("/auth/refresh") && !signedIn)
+      return route.fulfill({ status: 401, json: {} })
+    if (path.endsWith("/auth/login")) {
+      signedIn = true
+      return route.fulfill({ json: { accessToken: "test-session" } })
+    }
+    if (path.endsWith("/auth/refresh"))
+      return route.fulfill({ json: { accessToken: "test-session" } })
+    if (path.endsWith("/auth/me"))
+      return route.fulfill({
+        json: {
+          id: 1,
+          name: "Bunty",
+          email: "test@example.com",
+          roles: ["TENANT"],
+        },
+      })
+    if (path.endsWith("/photos"))
+      return route.fulfill({
+        json: ["/api/v1/properties/images/1", "/api/v1/properties/images/2"],
+      })
+    if (path.endsWith("/feedback"))
+      return route.fulfill({ status: 201, body: "" })
+    if (path.endsWith("/properties")) return route.fulfill({ json: [room] })
+    return route.fulfill({ json: [] })
+  })
+}
+
+test("password visibility and clear sign-in confirmation", async ({ page }) => {
+  await mockApi(page, false)
+  await page.goto("/account")
+  const password = page.getByLabel("Password", { exact: true })
+  await password.fill("testing-password-123")
+  await page.getByRole("button", { name: "Show password", exact: true }).click()
+  await expect(password).toHaveAttribute("type", "text")
+  await page.getByRole("button", { name: "Hide password", exact: true }).click()
+  await expect(password).toHaveAttribute("type", "password")
+  await page.getByLabel("Email address").fill("test@example.com")
+  await page.getByRole("button", { name: "Log in", exact: true }).last().click()
+  await expect(page).toHaveURL("http://127.0.0.1:3100/")
+  await expect(
+    page.getByText("Signed in successfully.", { exact: true })
+  ).toBeVisible()
+  await expect(page.getByText("Bunty", { exact: false }).first()).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: "My profile: Bunty" })
+  ).toHaveText("B")
+})
+
+test("room listing asks for login before showing fields", async ({ page }) => {
+  await mockApi(page, false)
+  await page.goto("/list-room")
+  await expect(
+    page.getByText("Log in before filling in your room details.")
+  ).toBeVisible()
+  await expect(page.getByLabel("Room title", { exact: true })).toHaveCount(0)
+  await expect(
+    page.getByRole("link", { name: "Log in / Sign up" })
+  ).toBeVisible()
+})
+
+test("Hindi and night theme persist across navigation and reload", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/")
+  await page.getByLabel("Language / भाषा").selectOption("hi")
+  await expect(
+    page.getByRole("button", { name: "कमरे खोजें", exact: true })
+  ).toBeVisible()
+  await page.getByRole("button", { name: "रात की थीम" }).click()
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark")
+  await page.reload()
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi")
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark")
+  await page.goto("/account")
+  await expect(page.getByLabel("ईमेल पता")).toBeVisible()
+})
+
+test("all uploaded photos are available in room gallery", async ({ page }) => {
+  await mockApi(page)
+  await page.goto("/")
+  await page
+    .getByRole("button", { name: "View Gallery room", exact: true })
+    .click()
+  await expect(page.getByText("1 / 2", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Next photo" }).click()
+  await expect(page.getByText("2 / 2", { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole("img", { name: "Gallery room — 2" })
+  ).toBeVisible()
+})
+
+test("signed-in user can send feedback and sees confirmation", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/feedback")
+  await page
+    .getByLabel("Feedback message")
+    .fill("Please add more location options.")
+  const submitted = page.waitForRequest(
+    (request) =>
+      request.url().endsWith("/feedback") && request.method() === "POST"
+  )
+  await page.getByRole("button", { name: "Send feedback" }).click()
+  expect((await submitted).postDataJSON()).toEqual({
+    message: "Please add more location options.",
+  })
+  await expect(
+    page.getByText("Thank you! Your feedback has been sent.")
+  ).toBeVisible()
+})

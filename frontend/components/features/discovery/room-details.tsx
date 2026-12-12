@@ -1,0 +1,125 @@
+"use client"
+
+import { useT } from "@/components/shared/app-preferences"
+
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { Phone, Heart, MapPin } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Alert } from "@/components/ui/alert"
+import { RoomGallery } from "@/components/shared/room-gallery"
+import { ownerContact } from "@/lib/rooms/room-api"
+import { formatRent } from "@/lib/format"
+import type { Room, User } from "@/types"
+
+export function RoomDetails({
+  room,
+  user,
+  saved,
+  onSave,
+  onClose,
+}: {
+  room: Room
+  user: User | null
+  saved: boolean
+  onSave: () => void
+  onClose: () => void
+}) {
+  const t = useT()
+
+  const router = useRouter()
+  const [phone, setPhone] = useState("")
+  const [error, setError] = useState("")
+  const [loading, setLoading] = useState(false)
+  async function showContact() {
+    if (!user) {
+      router.push("/account")
+      return
+    }
+    setError("")
+    setLoading(true)
+    try {
+      setPhone(await ownerContact(room.id))
+    } catch {
+      setError(t("The owner has not enabled phone contact for this room."))
+    } finally {
+      setLoading(false)
+    }
+  }
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+    >
+      <DialogContent className="max-w-3xl sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <RoomGallery id={room.id} cover={room.imageUrl} title={room.title} />
+        <div className="min-w-0 p-4 break-words sm:p-6 sm:py-10">
+          <p className="mb-3 text-xs font-bold tracking-wide text-primary">
+            {t(room.type)}
+          </p>
+          <DialogTitle>{room.title}</DialogTitle>
+          <DialogDescription className="mt-3 flex items-center gap-1">
+            <MapPin className="size-4" />
+            {room.locality}, {room.city}
+          </DialogDescription>
+          {(room.address || room.pinCode) && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              {[room.address, room.pinCode].filter(Boolean).join(" · ")}
+            </p>
+          )}
+          <p className="my-6 text-2xl font-bold">
+            {formatRent(room.monthlyRentPaise)}
+            <small className="text-sm font-normal text-muted-foreground">
+              {" "}
+              {t("/ month")}
+            </small>
+          </p>
+          {room.description && (
+            <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+              {room.description}
+            </p>
+          )}
+          <div className="grid gap-3">
+            {phone ? (
+              <Button asChild size="lg">
+                <a href={`tel:${phone}`}>
+                  <Phone className="size-4" />
+                  {t("Call")} {phone}
+                </a>
+              </Button>
+            ) : (
+              <Button
+                size="lg"
+                disabled={loading}
+                onClick={() => void showContact()}
+              >
+                {loading ? t("Loading contact…") : t("Show owner contact")}
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={onSave}
+              aria-pressed={saved}
+            >
+              <Heart
+                className="size-4"
+                fill={saved ? "currentColor" : "none"}
+              />
+              {saved ? t("Saved") : t("Save room")}
+            </Button>
+            {error && <Alert>{error}</Alert>}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

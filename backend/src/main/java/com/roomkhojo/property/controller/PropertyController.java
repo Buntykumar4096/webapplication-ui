@@ -61,6 +61,11 @@ public class PropertyController {
         return service.detail(id);
     }
 
+    @GetMapping("/properties/{id}/photos")
+    public List<String> photos(@PathVariable long id, Authentication authentication) {
+        return service.photos(id, authentication == null ? null : userId(authentication));
+    }
+
     @GetMapping("/owner/properties")
     public List<PropertyResponse> mine(Authentication authentication) {
         return service.mine(userId(authentication));
