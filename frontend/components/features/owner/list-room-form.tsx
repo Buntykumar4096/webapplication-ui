@@ -389,7 +389,10 @@ export default function ListRoomForm() {
                   </div>
                   <Field
                     id="description"
-                    label={t("A little more about the room (optional)")}
+                    label={t("Owner note (optional)")}
+                    hint={t(
+                      "This note will be visible to people viewing your room. Maximum 500 characters."
+                    )}
                     className="sm:col-span-2"
                   >
                     <Textarea
@@ -397,7 +400,9 @@ export default function ListRoomForm() {
                       rows={3}
                       className="text-base"
                       maxLength={500}
-                      placeholder={t("Room details")}
+                      placeholder={t(
+                        "Example: Families preferred. Water available all day. Call after 6 pm."
+                      )}
                       value={listing.form.description}
                       onChange={(event) =>
                         listing.change("description", event.target.value)

@@ -88,9 +88,17 @@ export function RoomDetails({
             </small>
           </p>
           {room.description && (
-            <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
-              {room.description}
-            </p>
+            <section
+              className="mb-6 rounded-lg border border-border bg-muted/50 p-4"
+              aria-label={t("Owner note")}
+            >
+              <h3 className="mb-2 font-semibold text-foreground">
+                {t("Owner note")}
+              </h3>
+              <p className="text-sm leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">
+                {room.description}
+              </p>
+            </section>
           )}
           <div className="grid gap-3">
             {phone ? (

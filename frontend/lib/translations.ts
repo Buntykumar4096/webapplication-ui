@@ -1,4 +1,10 @@
 export const hindi: Record<string, string> = {
+  "Owner note": "मालिक का नोट",
+  "Owner note (optional)": "मालिक का नोट (वैकल्पिक)",
+  "This note will be visible to people viewing your room. Maximum 500 characters.":
+    "यह नोट आपका कमरा देखने वालों को दिखेगा। अधिकतम 500 अक्षर।",
+  "Example: Families preferred. Water available all day. Call after 6 pm.":
+    "जैसे: परिवार को प्राथमिकता। पूरे दिन पानी उपलब्ध। शाम 6 बजे के बाद कॉल करें।",
   Available: "उपलब्ध",
   "Booked / Unavailable": "बुक हो गया / उपलब्ध नहीं",
   "Mark booked / unavailable": "बुक हो गया / उपलब्ध नहीं करें",
