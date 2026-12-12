@@ -14,6 +14,36 @@ const room = {
   address: null,
   pinCode: null,
 }
+
+test("homepage does not fetch rooms until a location is selected", async ({
+  page,
+}) => {
+  await mockApi(page)
+  const requests: string[] = []
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/v1/properties")
+      requests.push(request.url())
+  })
+  await page.goto("/")
+  await expect(
+    page.getByText(
+      "Choose a city/locality or use Search near me to find rooms."
+    )
+  ).toBeVisible()
+  await page.getByLabel("Monthly budget").fill("6000")
+  await page.getByRole("button", { name: "Search rooms", exact: true }).click()
+  expect(requests).toHaveLength(0)
+  await page.getByLabel("City or locality", { exact: true }).fill("Patna")
+  await page.getByRole("button", { name: "Search rooms", exact: true }).click()
+  await expect(
+    page.getByRole("button", { name: "View Gallery room", exact: true })
+  ).toBeVisible()
+  expect(new URL(requests[0]).searchParams.get("location")).toBe("Patna")
+  await page.getByLabel("City or locality", { exact: true }).fill("Jamui")
+  await expect(
+    page.getByRole("button", { name: "View Gallery room", exact: true })
+  ).toHaveCount(0)
+})
 async function mockApi(page: Page, signedIn = true) {
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname
@@ -104,6 +134,8 @@ test("Hindi and night theme persist across navigation and reload", async ({
 test("all uploaded photos are available in room gallery", async ({ page }) => {
   await mockApi(page)
   await page.goto("/")
+  await page.getByLabel("City or locality", { exact: true }).fill("Patna")
+  await page.getByRole("button", { name: "Search rooms", exact: true }).click()
   await page
     .getByRole("button", { name: "View Gallery room", exact: true })
     .click()

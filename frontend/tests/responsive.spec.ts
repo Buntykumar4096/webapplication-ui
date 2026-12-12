@@ -42,10 +42,15 @@ for (const width of [320, 375, 390, 768, 820, 1024]) {
       await expect(page.getByRole("main")).toBeVisible()
       if (path === "/profile")
         await expect(page.getByText(/Hello,/)).toBeVisible()
-      if (path === "/")
+      if (path === "/") {
+        await page.getByLabel("City or locality", { exact: true }).fill("Patna")
+        await page
+          .getByRole("button", { name: "Search rooms", exact: true })
+          .click()
         await expect(
           page.getByRole("button", { name: room.title, exact: true })
         ).toBeVisible()
+      }
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth

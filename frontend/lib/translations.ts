@@ -1,7 +1,12 @@
 export const hindi: Record<string, string> = {
+  "Choose a city/locality or use Search near me to find rooms.":
+    "कमरे खोजने के लिए शहर/इलाका चुनें या मेरे आस-पास खोजें दबाएँ।",
+  "Rooms in": "यहाँ के कमरे",
   "Double Sharing Room": "दो लोगों का साझा कमरा",
   "Paying Guest (PG)": "पेइंग गेस्ट (पीजी)",
-  "Hostel": "हॉस्टल", "2 BHK": "2 बीएचके", "Other": "अन्य",
+  Hostel: "हॉस्टल",
+  "2 BHK": "2 बीएचके",
+  Other: "अन्य",
   "Log in before filling in your room details.":
     "कमरे की जानकारी भरने से पहले लॉग इन करें।",
   Hello: "नमस्ते",

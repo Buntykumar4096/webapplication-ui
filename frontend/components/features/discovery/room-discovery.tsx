@@ -250,6 +250,19 @@ export default function RoomDiscovery() {
             discovery.showSaved ? t("Your saved rooms") : t("Available rooms")
           }
         />
+        {!discovery.showSaved && !discovery.hasLocation && (
+          <p
+            role="status"
+            className="mt-4 rounded-lg bg-muted p-4 text-primary"
+          >
+            {t("Choose a city/locality or use Search near me to find rooms.")}
+          </p>
+        )}
+        {discovery.searchedLocation && !discovery.showSaved && (
+          <p role="status" className="mt-4 text-primary">
+            {t("Rooms in")}: {discovery.searchedLocation}
+          </p>
+        )}
         {discovery.nearby && (
           <div
             className="mt-4 min-w-0 rounded-lg bg-muted p-4 text-sm break-words text-primary"
@@ -317,7 +330,10 @@ export default function RoomDiscovery() {
             ))}
           </div>
         ) : (
-          !discovery.error && <EmptyState title={t("No rooms found")} />
+          !discovery.error &&
+          (discovery.hasLocation || discovery.showSaved) && (
+            <EmptyState title={t("No rooms found")} />
+          )
         )}
       </section>
       <section className="mx-4 mb-6 hidden max-w-7xl flex-col items-start justify-between gap-5 rounded-lg bg-primary p-6 text-primary-foreground sm:mx-6 sm:flex sm:flex-row sm:items-center sm:p-8 xl:mx-auto">

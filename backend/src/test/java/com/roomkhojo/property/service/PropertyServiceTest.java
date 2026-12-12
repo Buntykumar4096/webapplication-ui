@@ -22,6 +22,13 @@ import com.roomkhojo.property.repository.PropertyRepository;
 @ExtendWith(MockitoExtension.class)
 class PropertyServiceTest {
 
+    @org.junit.jupiter.api.Test
+    void emptyLocationNeverListsAllRooms() {
+        PropertyService service = new PropertyService(repository, images, files, audit);
+        assertEquals(List.of(), service.search(new PropertySearchRequest(" ", 500000L, null, null, null, 5, 0, 24)));
+        verifyNoInteractions(repository);
+    }
+
     @Mock private PropertyRepository repository;
     @Mock private ImageService images;
     @Mock private FileStorage files;

@@ -22,7 +22,9 @@ export function useRoomDiscovery() {
   const [showSaved, setShowSaved] = useState(false)
   const [selected, setSelected] = useState<Room | null>(null)
   const [error, setError] = useState("")
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
+  const [searchedLocation, setSearchedLocation] = useState("")
+  const [hasLocation, setHasLocation] = useState(false)
   const [locating, setLocating] = useState(false)
   const [radius, setRadius] = useState("5")
   const [coordinates, setCoordinates] = useState<Coordinates | undefined>()
@@ -40,21 +42,9 @@ export function useRoomDiscovery() {
 
   useEffect(() => {
     const generation = locationGeneration
-    const request = new AbortController()
-    requestRef.current = request
-    searchRooms(defaultSearch, undefined, "5", request.signal)
-      .then(setRooms)
-      .catch((error) => {
-        if (error.name !== "AbortError")
-          setError("Rooms could not be loaded. Please try again.")
-      })
-      .finally(() => {
-        if (!request.signal.aborted) setLoading(false)
-      })
     return () => {
       generation.current++
       addressRequest.current?.abort()
-      request.abort()
       requestRef.current?.abort()
     }
   }, [])
@@ -82,12 +72,23 @@ export function useRoomDiscovery() {
       favourites = false
     ) => {
       requestRef.current?.abort()
+      if (!favourites && !point && !search.location.trim()) {
+        setRooms([])
+        setLoading(false)
+        setHasLocation(false)
+        setShowSaved(false)
+        setSearchedLocation("")
+        setError("Choose a city/locality or use Search near me to find rooms.")
+        return
+      }
       const request = new AbortController()
       requestRef.current = request
       setLoading(true)
       setError("")
       setShowSaved(favourites)
       setCoordinates(point)
+      setHasLocation(!favourites)
+      setSearchedLocation(point ? "" : search.location.trim())
       try {
         const values = favourites
           ? await savedRooms(request.signal)
@@ -128,6 +129,12 @@ export function useRoomDiscovery() {
     setCoordinates(undefined)
   }
   function changeLocation(location: string) {
+    requestRef.current?.abort()
+    setRooms([])
+    setHasLocation(false)
+    setSearchedLocation("")
+    setShowSaved(false)
+    setLoading(false)
     clearNearby()
     setForm((previous) => ({ ...previous, location }))
   }
@@ -242,6 +249,8 @@ export function useRoomDiscovery() {
     addressLoading,
     addressUnavailable,
     rooms: showSaved ? rooms.filter((room) => saved.includes(room.id)) : rooms,
+    hasLocation,
+    searchedLocation,
     saved,
     showSaved,
     selected,

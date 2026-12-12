@@ -57,6 +57,9 @@ public class PropertyService {
     @Transactional(readOnly = true)
     public List<PropertyResponse> search(PropertySearchRequest request) {
         validateSearch(request);
+        if (request.lat() == null && (request.location() == null || request.location().isBlank())) {
+            return List.of();
+        }
         return repository.search(request);
     }
 

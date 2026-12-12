@@ -119,7 +119,7 @@ public class PropertyRepository {
             parameters.addValue("type", request.type());
         }
         if (request.lat() != null) {
-            sql.append(" HAVING distance_km <= :radius OR location_match = TRUE ORDER BY CASE WHEN distance_km <= :radius THEN 0 ELSE 1 END, distance_km IS NULL, distance_km ASC, p.property_id DESC");
+            sql.append(" HAVING distance_km <= :radius OR (distance_km IS NULL AND location_match = TRUE) ORDER BY distance_km IS NULL, distance_km ASC, p.property_id DESC");
             parameters.addValue("radius", request.radiusKm());
         } else {
             sql.append(request.location() == null || request.location().isBlank() ? "" : " HAVING location_match = TRUE");
