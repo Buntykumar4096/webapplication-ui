@@ -42,6 +42,20 @@ export async function searchRooms(
 export async function ownerRooms(): Promise<Room[]> {
   return (await api("/owner/properties", {}, true)).json()
 }
+export async function setRoomAvailable(id: number, available: boolean) {
+  await api(
+    `/owner/properties/${id}/availability`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ available }),
+    },
+    true
+  )
+}
+export async function deleteRoom(id: number) {
+  await api(`/owner/properties/${id}`, { method: "DELETE" }, true)
+}
 export async function savedRooms(signal?: AbortSignal): Promise<Room[]> {
   return (await api("/tenant/saved-room-details", { signal }, true)).json()
 }

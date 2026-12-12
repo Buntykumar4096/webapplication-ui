@@ -11,10 +11,12 @@ export function RoomGallery({
   id,
   cover,
   title,
+  authenticated = false,
 }: {
   id: number
   cover: string | null
   title: string
+  authenticated?: boolean
 }) {
   const t = useT()
   const [photos, setPhotos] = useState<string[]>(cover ? [cover] : [])
@@ -24,7 +26,11 @@ export function RoomGallery({
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    api(`/properties/${id}/photos`, { signal: controller.signal })
+    api(
+      `/properties/${id}/photos`,
+      { signal: controller.signal },
+      authenticated
+    )
       .then((response) => response.json())
       .then((values: unknown) => {
         if (
@@ -42,7 +48,7 @@ export function RoomGallery({
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [id, cover, attempt])
+  }, [id, cover, attempt, authenticated])
   return (
     <div className="min-w-0 bg-muted">
       <div className="relative">

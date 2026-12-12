@@ -78,6 +78,23 @@ public class PropertyService {
         return repository.findByOwner(ownerId);
     }
 
+    @Transactional
+    public void setAvailability(long ownerId, long id, boolean available) {
+        if (repository.setAvailability(ownerId, id, available) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Room not found in your listings");
+        }
+        audit.record(ownerId, "PROPERTY_AVAILABILITY_CHANGED", "properties", id,
+                available ? "Available" : "Booked / unavailable");
+    }
+
+    @Transactional
+    public void removeOwned(long ownerId, long id) {
+        if (repository.removeOwned(ownerId, id) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Room not found in your listings");
+        }
+        audit.record(ownerId, "PROPERTY_DELETED", "properties", id, "Owner removed listing");
+    }
+
     @Transactional(readOnly = true)
     public byte[] image(long id) {
         String key = repository.findImageKey(id)

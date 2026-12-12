@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -70,6 +71,21 @@ public class PropertyController {
     public List<PropertyResponse> mine(Authentication authentication) {
         return service.mine(userId(authentication));
     }
+
+    @PutMapping("/owner/properties/{id}/availability")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void availability(Authentication authentication, @PathVariable long id,
+            @Valid @RequestBody AvailabilityRequest request) {
+        service.setAvailability(userId(authentication), id, request.available());
+    }
+
+    @DeleteMapping("/owner/properties/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void remove(Authentication authentication, @PathVariable long id) {
+        service.removeOwned(userId(authentication), id);
+    }
+
+    public record AvailabilityRequest(@jakarta.validation.constraints.NotNull Boolean available) { }
 
     @GetMapping("/properties/images/{id}")
     public ResponseEntity<byte[]> image(@PathVariable long id) {

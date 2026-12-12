@@ -1,4 +1,18 @@
 export const hindi: Record<string, string> = {
+  Available: "उपलब्ध",
+  "Booked / Unavailable": "बुक हो गया / उपलब्ध नहीं",
+  "Mark booked / unavailable": "बुक हो गया / उपलब्ध नहीं करें",
+  "Available again": "फिर से उपलब्ध करें",
+  "Delete room": "कमरा हटाएँ",
+  "Delete room?": "कमरा हटाना है?",
+  Cancel: "रद्द करें",
+  "This room will be removed from your listings and search. This cannot be undone.":
+    "यह कमरा आपकी लिस्टिंग और खोज से हट जाएगा। इसे वापस नहीं ला सकेंगे।",
+  "Room is available again.": "कमरा फिर से उपलब्ध है।",
+  "Room marked booked. It is hidden from search.":
+    "कमरा बुक हो गया है। अब यह खोज में नहीं दिखेगा।",
+  "Room removed from your listings.": "कमरा आपकी लिस्टिंग से हटा दिया गया है।",
+  "Unable to update room.": "कमरा अपडेट नहीं हुआ।",
   "Choose a city/locality or use Search near me to find rooms.":
     "कमरे खोजने के लिए शहर/इलाका चुनें या मेरे आस-पास खोजें दबाएँ।",
   "Rooms in": "यहाँ के कमरे",

@@ -60,7 +60,12 @@ export function RoomDetails({
       }}
     >
       <DialogContent className="max-w-3xl sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <RoomGallery id={room.id} cover={room.imageUrl} title={room.title} />
+        <RoomGallery
+          id={room.id}
+          cover={room.imageUrl}
+          title={room.title}
+          authenticated={!!user}
+        />
         <div className="min-w-0 p-4 break-words sm:p-6 sm:py-10">
           <p className="mb-3 text-xs font-bold tracking-wide text-primary">
             {t(room.type)}

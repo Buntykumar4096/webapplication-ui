@@ -138,9 +138,24 @@ public class PropertyRepository {
 
     public List<PropertyResponse> findByOwner(long ownerId) {
         return jdbc.query(SELECT_WITHOUT_DISTANCE + """
-                FROM properties p WHERE p.owner_user_id = :ownerId AND p.status = 'PUBLISHED' AND p.is_active = TRUE
+                FROM properties p WHERE p.owner_user_id = :ownerId AND p.status IN ('PUBLISHED', 'BOOKED') AND p.is_active = TRUE
                 ORDER BY p.property_id DESC
                 """, Map.of("ownerId", ownerId), mapper);
+    }
+
+    public int setAvailability(long ownerId, long id, boolean available) {
+        return jdbc.update("""
+                UPDATE properties SET status=:status, updated_by_user_id=:owner
+                WHERE property_id=:id AND owner_user_id=:owner AND is_active=TRUE
+                  AND status IN ('PUBLISHED', 'BOOKED')
+                """, Map.of("owner", ownerId, "id", id, "status", available ? "PUBLISHED" : "BOOKED"));
+    }
+
+    public int removeOwned(long ownerId, long id) {
+        return jdbc.update("""
+                UPDATE properties SET is_active=FALSE, status='DELETED', updated_by_user_id=:owner
+                WHERE property_id=:id AND owner_user_id=:owner AND is_active=TRUE
+                """, Map.of("owner", ownerId, "id", id));
     }
 
     public List<String> findPhotoUrls(long id, Long userId) {
@@ -157,7 +172,7 @@ public class PropertyRepository {
     public Optional<String> findImageKey(long id) {
         return jdbc.query("""
                 SELECT i.storage_key FROM property_images i JOIN properties p ON p.property_id = i.property_id
-                WHERE i.property_image_id = :id AND i.status = 'ACTIVE' AND p.status = 'PUBLISHED' AND p.is_active = TRUE AND i.storage_key IS NOT NULL
+                WHERE i.property_image_id = :id AND i.status = 'ACTIVE' AND p.status IN ('PUBLISHED', 'BOOKED') AND p.is_active = TRUE AND i.storage_key IS NOT NULL
                 """, Map.of("id", id), (rs, rowNum) -> rs.getString(1)).stream().findFirst();
     }
 

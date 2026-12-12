@@ -3,6 +3,8 @@ package com.roomkhojo.property.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -21,6 +23,30 @@ import com.roomkhojo.property.repository.PropertyRepository;
 
 @ExtendWith(MockitoExtension.class)
 class PropertyServiceTest {
+
+    @org.junit.jupiter.api.Test
+    void ownerCannotChangeOrDeleteAnotherOwnersRoom() {
+        PropertyService service = new PropertyService(repository, images, files, audit);
+        assertThrows(ResponseStatusException.class, () -> service.setAvailability(10L, 20L, false));
+        assertThrows(ResponseStatusException.class, () -> service.removeOwned(10L, 20L));
+        verify(repository).setAvailability(10L, 20L, false);
+        verify(repository).removeOwned(10L, 20L);
+        verifyNoInteractions(audit);
+    }
+
+    @org.junit.jupiter.api.Test
+    void ownerCanBookRestoreAndDeleteWithAudit() {
+        PropertyService service = new PropertyService(repository, images, files, audit);
+        when(repository.setAvailability(10L, 20L, false)).thenReturn(1);
+        when(repository.setAvailability(10L, 20L, true)).thenReturn(1);
+        when(repository.removeOwned(10L, 20L)).thenReturn(1);
+        service.setAvailability(10L, 20L, false);
+        service.setAvailability(10L, 20L, true);
+        service.removeOwned(10L, 20L);
+        verify(audit).record(10L, "PROPERTY_AVAILABILITY_CHANGED", "properties", 20L, "Booked / unavailable");
+        verify(audit).record(10L, "PROPERTY_AVAILABILITY_CHANGED", "properties", 20L, "Available");
+        verify(audit).record(10L, "PROPERTY_DELETED", "properties", 20L, "Owner removed listing");
+    }
 
     @org.junit.jupiter.api.Test
     void emptyLocationNeverListsAllRooms() {

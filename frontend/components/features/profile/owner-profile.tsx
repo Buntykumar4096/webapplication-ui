@@ -14,7 +14,13 @@ import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { useCurrentUser } from "@/hooks/use-current-user"
-import { ownerRooms } from "@/lib/rooms/room-api"
+import { ownerRooms, setRoomAvailable, deleteRoom } from "@/lib/rooms/room-api"
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog"
 import { logout } from "@/lib/auth/auth-api"
 import { RoomDetails } from "@/components/features/discovery/room-details"
 import type { Room } from "@/types"
@@ -29,6 +35,55 @@ export default function OwnerProfile() {
   const [error, setError] = useState("")
   const [loggingOut, setLoggingOut] = useState(false)
   const [selected, setSelected] = useState<Room | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<Room | null>(null)
+  const [busyId, setBusyId] = useState<number | null>(null)
+  const [notice, setNotice] = useState("")
+  async function changeAvailability(room: Room) {
+    setBusyId(room.id)
+    setError("")
+    setNotice("")
+    try {
+      const available = room.status === "BOOKED"
+      await setRoomAvailable(room.id, available)
+      setRooms((previous) =>
+        previous.map((value) =>
+          value.id === room.id
+            ? { ...value, status: available ? "PUBLISHED" : "BOOKED" }
+            : value
+        )
+      )
+      setNotice(
+        available
+          ? "Room is available again."
+          : "Room marked booked. It is hidden from search."
+      )
+    } catch (failure) {
+      setError(
+        failure instanceof Error ? failure.message : "Unable to update room."
+      )
+    } finally {
+      setBusyId(null)
+    }
+  }
+  async function confirmDelete() {
+    if (!pendingDelete) return
+    const id = pendingDelete.id
+    setBusyId(id)
+    setError("")
+    setNotice("")
+    try {
+      await deleteRoom(id)
+      setRooms((previous) => previous.filter((room) => room.id !== id))
+      setPendingDelete(null)
+      setNotice("Room removed from your listings.")
+    } catch (failure) {
+      setError(
+        failure instanceof Error ? failure.message : "Unable to update room."
+      )
+    } finally {
+      setBusyId(null)
+    }
+  }
   useEffect(() => {
     if (!account.loading && !account.user && !account.error)
       router.replace("/account")
@@ -116,6 +171,11 @@ export default function OwnerProfile() {
                 }
               />
               {error && <Alert className="mt-5">{error}</Alert>}
+              {notice && (
+                <p role="status" className="mt-5 text-success">
+                  {t(notice)}
+                </p>
+              )}
               <div className="mt-6">
                 {loading ? (
                   <div
@@ -133,12 +193,43 @@ export default function OwnerProfile() {
                 ) : rooms.length ? (
                   <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                     {rooms.map((room) => (
-                      <RoomCard
-                        key={room.id}
-                        room={room}
-                        owner
-                        onView={() => setSelected(room)}
-                      />
+                      <div key={room.id} className="min-w-0">
+                        <RoomCard
+                          room={room}
+                          owner
+                          onView={() => setSelected(room)}
+                        />
+                        <div className="mt-3 grid gap-2 rounded-lg border border-border bg-card p-3">
+                          <p className="text-sm font-semibold text-primary">
+                            {t(
+                              room.status === "BOOKED"
+                                ? "Booked / Unavailable"
+                                : "Available"
+                            )}
+                          </p>
+                          <Button
+                            variant="outline"
+                            disabled={busyId !== null}
+                            onClick={() => void changeAvailability(room)}
+                          >
+                            {t(
+                              busyId === room.id
+                                ? "Please wait…"
+                                : room.status === "BOOKED"
+                                  ? "Available again"
+                                  : "Mark booked / unavailable"
+                            )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            className="text-destructive"
+                            disabled={busyId !== null}
+                            onClick={() => setPendingDelete(room)}
+                          >
+                            {t("Delete room")}
+                          </Button>
+                        </div>
+                      </div>
                     ))}
                   </div>
                 ) : (
@@ -166,6 +257,41 @@ export default function OwnerProfile() {
           onSave={() => router.push("/")}
           onClose={() => setSelected(null)}
         />
+      )}
+      {pendingDelete && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open && busyId === null) setPendingDelete(null)
+          }}
+        >
+          <DialogContent className="p-6">
+            <DialogTitle>{t("Delete room?")}</DialogTitle>
+            <DialogDescription className="mt-3">
+              {pendingDelete.title} —{" "}
+              {t(
+                "This room will be removed from your listings and search. This cannot be undone."
+              )}
+            </DialogDescription>
+            {error && <Alert className="mt-4">{error}</Alert>}
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Button
+                variant="outline"
+                disabled={busyId !== null}
+                onClick={() => setPendingDelete(null)}
+              >
+                {t("Cancel")}
+              </Button>
+              <Button
+                className="bg-destructive text-card"
+                disabled={busyId !== null}
+                onClick={() => void confirmDelete()}
+              >
+                {t(busyId !== null ? "Please wait…" : "Delete room")}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </main>
   )

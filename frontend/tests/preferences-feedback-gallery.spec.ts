@@ -167,3 +167,40 @@ test("signed-in user can send feedback and sees confirmation", async ({
     page.getByText("Thank you! Your feedback has been sent.")
   ).toBeVisible()
 })
+
+test("owner can book, restore and confirm listing deletion", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/profile")
+  await page.getByRole("button", { name: "Mark booked / unavailable" }).click()
+  await expect(
+    page.getByText("Room marked booked. It is hidden from search.")
+  ).toBeVisible()
+  await page.getByRole("button", { name: "Available again" }).click()
+  await expect(page.getByText("Room is available again.")).toBeVisible()
+  await page.getByRole("button", { name: "Delete room", exact: true }).click()
+  const dialog = page.getByRole("dialog")
+  await expect(
+    dialog.getByRole("heading", { name: "Delete room?" })
+  ).toBeVisible()
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click()
+  await expect(
+    page.getByRole("button", { name: "View Gallery room", exact: true })
+  ).toBeVisible()
+  await page.getByRole("button", { name: "Delete room", exact: true }).click()
+  const deleted = page.waitForRequest(
+    (request) =>
+      request.method() === "DELETE" &&
+      request.url().endsWith("/owner/properties/51")
+  )
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete room", exact: true })
+    .click()
+  await deleted
+  await expect(page.getByText("Room removed from your listings.")).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "View Gallery room", exact: true })
+  ).toHaveCount(0)
+})
