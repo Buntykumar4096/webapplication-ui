@@ -19,6 +19,8 @@ import com.roomkhojo.security.TokenFilter;
 @WebMvcTest(FeedbackController.class)
 @Import({SecurityConfig.class, TokenFilter.class})
 class FeedbackControllerTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.roomkhojo.admin.service.AdminAuthService adminAuth;
     @Autowired MockMvc mvc;
     @MockitoBean FeedbackService service;
     @MockitoBean AuthRepository users;

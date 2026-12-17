@@ -6,6 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class RoomKhojoApplication {
     public static void main(String[] args) {
-        SpringApplication.run(RoomKhojoApplication.class, args);
+        var context=SpringApplication.run(RoomKhojoApplication.class, args);
+        if(java.util.Arrays.stream(args).anyMatch(value->value.equals("--admin.provision=true")||value.equals("--admin.recover=true")))context.close();
     }
 }

@@ -1,11 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import { WorkspaceHeader } from "@/components/shell/workspace-header"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { SelectField } from "@/components/ui/select-field"
 import { Textarea } from "@/components/ui/textarea"
 import { Alert } from "@/components/ui/alert"
 import { useCurrentUser } from "@/hooks/use-current-user"
@@ -16,6 +18,16 @@ export default function FeedbackForm() {
   const account = useCurrentUser()
   const t = useT()
   const [message, setMessage] = useState("")
+  const [category, setCategory] = useState("GENERAL_FEEDBACK")
+  const [propertyId, setPropertyId] = useState("")
+  useEffect(() => {
+    const room = new URLSearchParams(window.location.search).get("room")
+    if (room && /^[1-9][0-9]*$/.test(room))
+      queueMicrotask(() => {
+        setPropertyId(room)
+        setCategory("INCORRECT_INFORMATION")
+      })
+  }, [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [sent, setSent] = useState(false)
@@ -33,7 +45,11 @@ export default function FeedbackForm() {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: message.trim() }),
+          body: JSON.stringify({
+            message: message.trim(),
+            category,
+            propertyId: propertyId ? Number(propertyId) : null,
+          }),
         },
         true
       )
@@ -72,6 +88,34 @@ export default function FeedbackForm() {
           </p>
         ) : (
           <form onSubmit={submit} className="mt-6 grid gap-5">
+            <Field id="feedback-category" label="Category">
+              <SelectField
+                id="feedback-category"
+                value={category}
+                onValueChange={setCategory}
+                placeholder="Category"
+                options={[
+                  "GENERAL_FEEDBACK",
+                  "FAKE_LISTING",
+                  "INCORRECT_INFORMATION",
+                  "MISLEADING_PHOTOS",
+                  "ROOM_UNAVAILABLE",
+                  "OWNER_COMPLAINT",
+                ].map((value) => ({
+                  value,
+                  label: value.replaceAll("_", " "),
+                }))}
+              />
+            </Field>
+            <Field id="feedback-room" label="Room ID (optional)">
+              <Input
+                id="feedback-room"
+                type="number"
+                min="1"
+                value={propertyId}
+                onChange={(e) => setPropertyId(e.target.value)}
+              />
+            </Field>
             <Field id="feedback-message" label={t("Feedback message")}>
               <Textarea
                 id="feedback-message"

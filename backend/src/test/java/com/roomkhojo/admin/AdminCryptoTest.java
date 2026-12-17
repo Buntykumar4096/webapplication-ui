@@ -1,0 +1,7 @@
+package com.roomkhojo.admin;
+import org.junit.jupiter.api.Test;import static org.junit.jupiter.api.Assertions.*;import com.roomkhojo.admin.service.AdminCrypto;import com.roomkhojo.auth.service.TokenService;
+class AdminCryptoTest {
+ @Test void followsRfcTotpAndRejectsReplay(){var c=new AdminCrypto(java.util.Base64.getEncoder().encodeToString(new byte[32]));String secret="GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";assertEquals("287082",c.totp(secret,1));long step=java.time.Instant.now().getEpochSecond()/30;String code=c.totp(secret,step);assertEquals(step,c.verify(secret,code,step-1));assertEquals(-1,c.verify(secret,code,step));}
+ @Test void encryptsWithAuthenticatedRandomIv(){var c=new AdminCrypto(java.util.Base64.getEncoder().encodeToString(new byte[32]));String secret=c.newSecret(),first=c.encrypt(secret);assertEquals(secret,c.decrypt(first));assertNotEquals(first,c.encrypt(secret));assertThrows(RuntimeException.class,()->c.decrypt(first.substring(0,first.length()-3)+"AAA"));}
+ @Test void passwordChallengeCannotBeUsedAsPublicBearer(){var tokens=new TokenService("test-only-signing-key-with-at-least-32-characters");String challenge=tokens.adminTicket(12,4,"");assertThrows(io.jsonwebtoken.JwtException.class,()->tokens.verifyAccessToken(challenge));assertThrows(io.jsonwebtoken.JwtException.class,()->tokens.verifyAdminTicket(tokens.accessToken(12)));assertEquals(12,tokens.verifyAccessToken(tokens.accessToken(12)));}
+}

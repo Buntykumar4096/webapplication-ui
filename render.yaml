@@ -13,9 +13,9 @@ services:
       - key: PORT
         value: "10000"
       - key: DATABASE_URL
-        value: 'jdbc:mysql://mysql-2615f988-buntykumar4096-747b.l.aivencloud.com:16846/roomkhojo?sslMode=VERIFY_IDENTITY&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true'
+        sync: false
       - key: MYSQL_USER
-        value: roomkhojo_app
+        sync: false
       - key: MYSQL_PASSWORD
         sync: false
       - key: JWT_SECRET
@@ -23,7 +23,7 @@ services:
       - key: COOKIE_SECURE
         value: "true"
       - key: APP_ORIGIN
-        value: https://roomkhojo-beta.vercel.app
+        sync: false
 
       - key: PHOTO_STORAGE
         value: cloudinary
@@ -32,4 +32,7 @@ services:
       - key: CLOUDINARY_API_KEY
         sync: false
       - key: CLOUDINARY_API_SECRET
+        sync: false
+
+      - key: ADMIN_MFA_KEY
         sync: false

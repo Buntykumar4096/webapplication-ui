@@ -79,8 +79,8 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
           <h1 className="text-3xl font-bold tracking-tight">
             {t(
               editId
-                ? "Room updated successfully."
-                : "Your room is ready to find."
+                ? "Room updated and submitted for review."
+                : "Your room has been submitted for review."
             )}
           </h1>
           <div className="my-6 overflow-hidden rounded-lg border border-border text-left">

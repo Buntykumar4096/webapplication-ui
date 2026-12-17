@@ -194,6 +194,18 @@ export default function OwnerProfile() {
                   <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                     {rooms.map((room) => (
                       <div key={room.id} className="min-w-0">
+                        {room.moderationStatus &&
+                          room.moderationStatus !== "APPROVED" && (
+                            <div className="mb-2 rounded-lg border border-border bg-muted p-3 text-sm">
+                              <strong>
+                                {room.moderationStatus.replaceAll("_", " ")}
+                              </strong>
+                              <p>
+                                {room.moderationReason ||
+                                  "Your room will appear in search after administrator approval."}
+                              </p>
+                            </div>
+                          )}
                         <RoomCard
                           room={room}
                           owner

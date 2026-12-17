@@ -19,6 +19,7 @@ public class FeedbackController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public void create(Authentication authentication, @Valid @RequestBody FeedbackRequest request) {
-        service.create(Long.parseLong(authentication.getName()), request.message());
+        if(request.category()==null && request.propertyId()==null)service.create(Long.parseLong(authentication.getName()), request.message());
+        else service.report(Long.parseLong(authentication.getName()),request);
     }
 }

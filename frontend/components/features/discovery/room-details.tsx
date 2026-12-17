@@ -2,6 +2,7 @@
 
 import { useT } from "@/components/shared/app-preferences"
 
+import Link from "next/link"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Phone, Heart, MapPin } from "lucide-react"
@@ -129,6 +130,12 @@ export function RoomDetails({
               />
               {saved ? t("Saved") : t("Save room")}
             </Button>
+            <Link
+              href={"/feedback?room=" + room.id}
+              className="text-center text-sm text-primary underline"
+            >
+              {t("Report this room")} · #{room.id}
+            </Link>
             {error && <Alert>{error}</Alert>}
           </div>
         </div>

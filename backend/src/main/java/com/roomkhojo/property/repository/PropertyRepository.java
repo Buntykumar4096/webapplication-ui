@@ -109,7 +109,7 @@ public class PropertyRepository {
         } else {
             sql.append(", NULL distance_km");
         }
-        sql.append(" FROM properties p WHERE p.status = 'PUBLISHED' AND p.is_active = TRUE");
+        sql.append(" FROM properties p WHERE p.status = 'PUBLISHED' AND p.is_active = TRUE AND p.moderation_status='APPROVED' AND EXISTS (SELECT 1 FROM users visible_owner WHERE visible_owner.user_id=p.owner_user_id AND visible_owner.status='ACTIVE' AND visible_owner.is_active=TRUE)");
         if (request.maxRentPaise() != null) {
             sql.append(" AND p.monthly_rent_paise <= :maxRent");
             parameters.addValue("maxRent", request.maxRentPaise());
@@ -132,7 +132,7 @@ public class PropertyRepository {
 
     public Optional<PropertyResponse> findPublished(long id) {
         return jdbc.query(SELECT_WITHOUT_DISTANCE + """
-                FROM properties p WHERE p.property_id = :id AND p.status = 'PUBLISHED' AND p.is_active = TRUE
+                FROM properties p WHERE p.property_id = :id AND p.status = 'PUBLISHED' AND p.is_active = TRUE AND p.moderation_status='APPROVED' AND EXISTS (SELECT 1 FROM users visible_owner WHERE visible_owner.user_id=p.owner_user_id AND visible_owner.status='ACTIVE' AND visible_owner.is_active=TRUE)
                 """, Map.of("id", id), mapper).stream().findFirst();
     }
 
@@ -180,7 +180,7 @@ public class PropertyRepository {
         jdbc.update("""
                 UPDATE properties SET title=:title, category=:category, city=:city, locality=:locality, monthly_rent_paise=:rent,
                 description=:description, latitude=:latitude, longitude=:longitude, address=:address, pin_code=:pin,
-                contact_phone=:phone, contact_consent=:consent, updated_by_user_id=:owner
+                contact_phone=:phone, contact_consent=:consent, updated_by_user_id=:owner, moderation_status='PENDING_REVIEW', moderation_reason=NULL
                 WHERE property_id=:id AND owner_user_id=:owner AND is_active=TRUE
                 """, parameters);
     }
@@ -206,7 +206,7 @@ public class PropertyRepository {
         return jdbc.query("""
                 SELECT i.property_image_id FROM property_images i JOIN properties p ON p.property_id=i.property_id
                 WHERE p.property_id=:id AND p.is_active=TRUE AND i.status='ACTIVE'
-                  AND (p.status='PUBLISHED' OR p.owner_user_id=:userId)
+                  AND ((p.status='PUBLISHED' AND p.moderation_status='APPROVED' AND EXISTS (SELECT 1 FROM users visible_owner WHERE visible_owner.user_id=p.owner_user_id AND visible_owner.status='ACTIVE' AND visible_owner.is_active=TRUE)) OR p.owner_user_id=:userId)
                 ORDER BY i.sort_order, i.property_image_id
                 """, parameters, (rs, row) -> "/api/v1/properties/images/" + rs.getLong(1));
     }
@@ -220,15 +220,15 @@ public class PropertyRepository {
 
     public Optional<String> findContact(long id) {
         return jdbc.query("""
-                SELECT contact_phone FROM properties
-                WHERE property_id = :id AND is_active = TRUE AND status = 'PUBLISHED' AND contact_consent = TRUE AND contact_phone IS NOT NULL AND contact_phone <> ''
+                SELECT p.contact_phone FROM properties p
+                WHERE p.property_id = :id AND p.is_active = TRUE AND p.status = 'PUBLISHED' AND p.moderation_status='APPROVED' AND EXISTS (SELECT 1 FROM users visible_owner WHERE visible_owner.user_id=p.owner_user_id AND visible_owner.status='ACTIVE' AND visible_owner.is_active=TRUE) AND contact_consent = TRUE AND contact_phone IS NOT NULL AND contact_phone <> ''
                 """, Map.of("id", id), (rs, rowNum) -> rs.getString(1)).stream().findFirst();
     }
 
     public List<PropertyResponse> findSavedDetails(long userId) {
         return jdbc.query(SELECT_WITHOUT_DISTANCE + """
                 FROM properties p JOIN saved_properties s ON s.property_id = p.property_id
-                WHERE s.user_id = :userId AND p.status = 'PUBLISHED' AND p.is_active = TRUE
+                WHERE s.user_id = :userId AND p.status = 'PUBLISHED' AND p.is_active = TRUE AND p.moderation_status='APPROVED' AND EXISTS (SELECT 1 FROM users visible_owner WHERE visible_owner.user_id=p.owner_user_id AND visible_owner.status='ACTIVE' AND visible_owner.is_active=TRUE)
                 ORDER BY s.created_at DESC LIMIT 100
                 """, Map.of("userId", userId), mapper);
     }
@@ -241,7 +241,7 @@ public class PropertyRepository {
     public int save(long userId, long propertyId) {
         return jdbc.update("""
                 INSERT IGNORE INTO saved_properties(user_id, property_id, created_by_user_id, updated_by_user_id)
-                SELECT :userId, property_id, :userId, :userId FROM properties WHERE property_id = :propertyId AND status = 'PUBLISHED' AND is_active = TRUE
+                SELECT :userId, property_id, :userId, :userId FROM properties p WHERE property_id = :propertyId AND p.status = 'PUBLISHED' AND p.is_active = TRUE AND p.moderation_status='APPROVED' AND EXISTS (SELECT 1 FROM users visible_owner WHERE visible_owner.user_id=p.owner_user_id AND visible_owner.status='ACTIVE' AND visible_owner.is_active=TRUE)
                 """, Map.of("userId", userId, "propertyId", propertyId));
     }
 

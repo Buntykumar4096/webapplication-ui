@@ -2,6 +2,8 @@ export type User = { id: number; name: string; email: string; roles: string[] }
 
 export type Room = {
   status?: string
+  moderationStatus?: string
+  moderationReason?: string | null
   id: number
   title: string
   type: string

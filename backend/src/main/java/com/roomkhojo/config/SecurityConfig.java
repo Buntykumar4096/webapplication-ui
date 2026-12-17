@@ -24,11 +24,15 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http, TokenFilter tokenFilter) throws Exception {
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication(type=org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication.Type.SERVLET)
+    SecurityFilterChain security(HttpSecurity http, TokenFilter tokenFilter, com.roomkhojo.admin.service.AdminAuthService adminAuth) throws Exception {
         return http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(errors -> errors.authenticationEntryPoint((request,response,error) -> response.sendError(request.getRequestURI().startsWith("/api/v1/admin/") ? 401 : 403)))
                 .authorizeHttpRequests(authorize -> authorize
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/api/v1/admin/auth/login", "/api/v1/admin/auth/verify").permitAll()
+                        .requestMatchers("/api/v1/admin/**").hasAuthority("ADMIN_MFA")
                         .requestMatchers(HttpMethod.GET, "/healthz").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/properties/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/locations/reverse").permitAll()
@@ -36,6 +40,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/logout", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                         .permitAll().anyRequest().authenticated())
                 .addFilterBefore(new ApiRequestHeaderFilter(), UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(tokenFilter, UsernamePasswordAuthenticationFilter.class).build();
+                .addFilterBefore(tokenFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(new com.roomkhojo.admin.security.AdminSessionFilter(adminAuth), TokenFilter.class).build();
     }
 }

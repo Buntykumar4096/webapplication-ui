@@ -133,7 +133,7 @@ test("owner edit loads existing details and saves retained photos", async ({
   expect(request.postDataBuffer()?.toString()).toContain("retainedPhotoIds")
   expect(request.postDataBuffer()?.toString()).toContain("Updated room")
   await expect(
-    page.getByText("Room updated successfully.", { exact: true })
+    page.getByText("Room updated and submitted for review.", { exact: true })
   ).toBeVisible()
 })
 
@@ -219,6 +219,8 @@ test("signed-in user can send feedback and sees confirmation", async ({
   await page.getByRole("button", { name: "Send feedback" }).click()
   expect((await submitted).postDataJSON()).toEqual({
     message: "Please add more location options.",
+    category: "GENERAL_FEEDBACK",
+    propertyId: null,
   })
   await expect(
     page.getByText("Thank you! Your feedback has been sent.")

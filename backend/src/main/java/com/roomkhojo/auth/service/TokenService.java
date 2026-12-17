@@ -34,10 +34,21 @@ public class TokenService {
     }
 
     public long verifyAccessToken(String token) {
-        return Long.parseLong(Jwts.parser().verifyWith(key).build().parseSignedClaims(token)
-                .getPayload().getSubject());
+        var claims=Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+        if(claims.get("purpose")!=null)throw new io.jsonwebtoken.JwtException("Invalid token purpose");
+        return Long.parseLong(claims.getSubject());
     }
 
+    public String adminTicket(long id,long version,String enrollment) {
+        Instant now=Instant.now();
+        return Jwts.builder().subject(Long.toString(id)).claim("purpose","admin-mfa").claim("version",version).claim("enroll",enrollment)
+            .issuedAt(Date.from(now)).expiration(Date.from(now.plusSeconds(300))).signWith(key).compact();
+    }
+    public io.jsonwebtoken.Claims verifyAdminTicket(String ticket) {
+        var claims=Jwts.parser().verifyWith(key).build().parseSignedClaims(ticket).getPayload();
+        if(!"admin-mfa".equals(claims.get("purpose")))throw new io.jsonwebtoken.JwtException("Invalid token purpose");
+        return claims;
+    }
     public String newRefreshToken() {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
