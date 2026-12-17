@@ -384,3 +384,73 @@ test("room complaint survives the login step", async ({ page }) => {
     "Complaint about owner"
   )
 })
+
+test("photos come after room details and camera photos append alongside gallery photos", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/list-room")
+  await expect(page.getByLabel("Room title", { exact: false })).toBeVisible()
+  expect(
+    await page
+      .locator("#description")
+      .evaluate((element) =>
+        Boolean(
+          element.compareDocumentPosition(
+            document.getElementById("room-photos")!
+          ) & Node.DOCUMENT_POSITION_FOLLOWING
+        )
+      )
+  ).toBeTruthy()
+  await page.getByRole("button", { name: "Add room", exact: true }).click()
+  await expect(page.getByLabel("Room title", { exact: false })).toBeFocused()
+  await expect(page.getByLabel("Take a room photo")).toHaveAttribute(
+    "capture",
+    "environment"
+  )
+  const payload = {
+    name: "camera.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5ZkAAAAASUVORK5CYII=",
+      "base64"
+    ),
+  }
+  const camera = page.waitForEvent("filechooser")
+  await page.getByRole("button", { name: "Take photo", exact: true }).click()
+  await (await camera).setFiles(payload)
+  await expect(
+    page.getByRole("img", { name: "Room photo 1", exact: true })
+  ).toBeVisible()
+  const gallery = page.waitForEvent("filechooser")
+  await page.getByRole("button", { name: "Choose photos", exact: true }).click()
+  await (
+    await gallery
+  ).setFiles(
+    Array.from({ length: 7 }, (_, i) => ({
+      ...payload,
+      name: "gallery-" + i + ".png",
+    }))
+  )
+  await expect(
+    page.getByRole("img", { name: /^Room photo [0-9]+$/ })
+  ).toHaveCount(8)
+  await expect(
+    page.getByRole("button", { name: "Take photo", exact: true })
+  ).toBeDisabled()
+  await expect(
+    page.getByRole("button", { name: "Choose photos", exact: true })
+  ).toBeDisabled()
+  await page
+    .getByRole("button", { name: "Remove photo 1", exact: true })
+    .click()
+  await expect(
+    page.getByRole("button", { name: "Take photo", exact: true })
+  ).toBeEnabled()
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    )
+  ).toBeTruthy()
+})

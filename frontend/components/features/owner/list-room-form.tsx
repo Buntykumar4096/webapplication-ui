@@ -132,20 +132,6 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
           <div className="mt-7 grid items-start gap-6">
             <Card className="p-5 sm:p-8">
               <form onSubmit={listing.submit} noValidate>
-                <PhotoUpload
-                  photos={listing.photos}
-                  onAdd={listing.addPhotos}
-                  onRemove={listing.removePhoto}
-                />
-                {listing.fieldErrors.photos && (
-                  <p
-                    id="room-photos-error"
-                    className="mt-2 text-sm text-destructive"
-                  >
-                    {listing.fieldErrors.photos}
-                  </p>
-                )}
-                <div className="my-7 border-t border-border" />
                 <div className="mb-5 flex items-center gap-3">
                   <span className="grid size-11 place-items-center rounded-lg bg-muted text-primary">
                     <Home className="size-6" />
@@ -439,6 +425,20 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                     />
                   </Field>
                 </div>
+                <div className="my-7 border-t border-border" />
+                <PhotoUpload
+                  photos={listing.photos}
+                  onAdd={listing.addPhotos}
+                  onRemove={listing.removePhoto}
+                />
+                {listing.fieldErrors.photos && (
+                  <p
+                    id="room-photos-error"
+                    className="mt-2 text-sm text-destructive"
+                  >
+                    {listing.fieldErrors.photos}
+                  </p>
+                )}
                 {listing.error && (
                   <Alert className="mt-5">{listing.error}</Alert>
                 )}

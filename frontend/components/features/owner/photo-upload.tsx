@@ -3,7 +3,7 @@
 import { useT } from "@/components/shared/app-preferences"
 
 import { useRef } from "react"
-import { ImagePlus, UploadCloud, X } from "lucide-react"
+import { Camera, ImagePlus, UploadCloud, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RoomImage } from "@/components/shared/room-image"
@@ -21,6 +21,7 @@ export function PhotoUpload({
   const t = useT()
 
   const inputRef = useRef<HTMLInputElement>(null)
+  const cameraRef = useRef<HTMLInputElement>(null)
   return (
     <section aria-labelledby="photos-heading">
       <div className="mb-5 flex items-center gap-3">
@@ -60,6 +61,27 @@ export function PhotoUpload({
         >
           {t("Choose photos")}
         </Button>
+        <Button
+          variant="outline"
+          className="w-full sm:w-auto"
+          disabled={photos.length >= 8}
+          onClick={() => cameraRef.current?.click()}
+        >
+          <Camera className="size-4" aria-hidden="true" />
+          {t("Take photo")}
+        </Button>
+        <Input
+          ref={cameraRef}
+          type="file"
+          accept="image/jpeg,image/png"
+          capture="environment"
+          className="hidden"
+          aria-label={t("Take a room photo")}
+          onChange={(event) => {
+            onAdd(event.target.files)
+            event.target.value = ""
+          }}
+        />
         <Input
           ref={inputRef}
           type="file"

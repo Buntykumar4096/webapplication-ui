@@ -264,7 +264,6 @@ export function useListRoom(editId?: number) {
     if (editId && !editReady) return
     const paise = Math.round(Number(form.rent) * 100)
     const issues: Record<string, string> = {}
-    if (!photos.length) issues.photos = "Add at least one room photo."
     if (!form.title.trim()) issues.title = "Enter the room title."
     if (!form.type) issues.type = "Select a room type."
     if (!form.rent.trim()) issues.rent = "Enter the monthly rent."
@@ -279,6 +278,7 @@ export function useListRoom(editId?: number) {
     if (form.contact && !/^\d{10}$/.test(form.contact))
       issues.contact =
         "Enter a valid 10-digit mobile number, or leave it blank."
+    if (!photos.length) issues.photos = "Add at least one room photo."
     if (!account.loading && !account.user)
       issues.account = "Log in or sign up before adding your room."
     setFieldErrors(issues)

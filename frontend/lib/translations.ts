@@ -254,4 +254,6 @@ export const hindi: Record<string, string> = {
   "Find a room": "कमरा ढूंढें",
   "Report this room": "इस कमरे की शिकायत करें",
   "Complain about owner": "मकान मालिक की शिकायत करें",
+  "Take photo": "फोटो खींचें",
+  "Take a room photo": "कमरे की फोटो खींचें",
 }
