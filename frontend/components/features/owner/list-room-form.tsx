@@ -3,6 +3,8 @@
 import { useT } from "@/components/shared/app-preferences"
 
 import Link from "next/link"
+import { useState } from "react"
+import { RoomMapPicker } from "./room-map-picker"
 import { ArrowRight, CheckCircle2, Home, MapPin } from "lucide-react"
 import { useListRoom } from "@/hooks/use-list-room"
 import { WorkspaceHeader } from "@/components/shell/workspace-header"
@@ -25,6 +27,7 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
   const t = useT()
 
   const listing = useListRoom(editId)
+  const [choosingLocation, setChoosingLocation] = useState(false)
   if (editId && listing.user && (listing.editLoading || !listing.editReady))
     return (
       <main className="min-h-screen">
@@ -222,7 +225,7 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                   </Field>
                   <Field
                     id="room-location"
-                    label={t("Room location")}
+                    label={t("Room location (optional)")}
                     className="sm:col-span-2"
                   >
                     <Button
@@ -237,10 +240,54 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                         ? t("Finding address…")
                         : listing.locating
                           ? t("Getting location…")
-                          : listing.coordinates
+                          : listing.accuracy !== null
                             ? t("Refresh live location")
                             : t("Use current location at the room")}
                     </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => setChoosingLocation((value) => !value)}
+                      >
+                        {t("Choose room on map")}
+                      </Button>
+                      {listing.coordinates && (
+                        <Button
+                          variant="ghost"
+                          onClick={() => {
+                            listing.clearLocation()
+                            setChoosingLocation(false)
+                          }}
+                        >
+                          {t("Remove map location")}
+                        </Button>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {t(
+                        "Use current location only when you are at the room. Otherwise choose the room on the map. Sharing a map pin is optional."
+                      )}
+                    </p>
+                    {choosingLocation && (
+                      <RoomMapPicker
+                        initial={listing.coordinates}
+                        query={[listing.form.locality, listing.form.city]
+                          .filter(Boolean)
+                          .join(", ")}
+                        onChoose={(point) => {
+                          void listing.selectLocation(point)
+                          setChoosingLocation(false)
+                        }}
+                        onCancel={() => setChoosingLocation(false)}
+                      />
+                    )}
+                    {listing.coordinates && (
+                      <p role="status" className="text-sm text-primary">
+                        {t("Room map pin saved")}:{" "}
+                        {listing.coordinates.latitude.toFixed(5)},{" "}
+                        {listing.coordinates.longitude.toFixed(5)}
+                      </p>
+                    )}
                     {listing.coordinates && listing.resolvedAddress && (
                       <p role="status" className="text-sm text-primary">
                         {listing.resolvedAddress}

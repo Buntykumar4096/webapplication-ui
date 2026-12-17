@@ -454,3 +454,173 @@ test("photos come after room details and camera photos append alongside gallery 
     )
   ).toBeTruthy()
 })
+
+async function mockMapTiles(page: Page) {
+  await page.route("https://tile.openstreetmap.org/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#edf4e9"/></svg>',
+    })
+  )
+}
+test("owner can select a different room location without using device GPS", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockMapTiles(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = () => {
+      throw new Error("Unexpected GPS request")
+    }
+  })
+  let searches = 0
+  await page.route("**/api/v1/locations/search?*", (route) => {
+    searches++
+    return route.fulfill({
+      json: [{ latitude: 24.9, longitude: 86.2, label: "Simaria, Jamui" }],
+    })
+  })
+  await page.route("**/api/v1/locations/reverse?*", (route) =>
+    route.fulfill({
+      json: {
+        city: "Jamui",
+        locality: "Simaria",
+        address: "Simaria, Jamui, Bihar",
+        pinCode: "811307",
+      },
+    })
+  )
+  await page.route("**/api/v1/owner/properties", (route) =>
+    route.fulfill({ status: 201, json: { id: 52 } })
+  )
+  await page.goto("/list-room")
+  await page.getByLabel("Room title", { exact: false }).fill("Remote room")
+  await page.getByLabel("Room type").click()
+  await page.getByRole("option", { name: "Single Room", exact: true }).click()
+  await page.getByLabel("Monthly rent").fill("3000")
+  await page
+    .getByRole("button", { name: "Choose room on map", exact: true })
+    .click()
+  await page.getByLabel("Room address or locality").fill("Simaria Jamui")
+  expect(searches).toBe(0)
+  await page.getByRole("button", { name: "Find on map", exact: true }).click()
+  await page
+    .getByRole("button", { name: "Simaria, Jamui", exact: true })
+    .click()
+  await expect(page.locator(".leaflet-container")).toBeVisible()
+  await page
+    .getByRole("application", { name: "Room location map" })
+    .click({ position: { x: 145, y: 110 } })
+  await page
+    .getByRole("button", { name: "Use this room location", exact: true })
+    .click()
+  await expect(page.getByLabel("City", { exact: false })).toHaveValue("Jamui")
+  await expect(page.getByLabel("Locality / area")).toHaveValue("Simaria")
+  await page.getByLabel("City", { exact: false }).fill("Jamui City")
+  await expect(
+    page.getByRole("button", { name: "Remove map location" })
+  ).toBeVisible()
+  await page.getByLabel("Room photos", { exact: true }).setInputFiles({
+    name: "room.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5ZkAAAAASUVORK5CYII=",
+      "base64"
+    ),
+  })
+  const posted = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" && request.url().endsWith("/owner/properties")
+  )
+  await page.getByRole("button", { name: "Add room", exact: true }).click()
+  const body = (await posted).postDataBuffer()!.toString()
+  expect(body).toMatch(/"latitude":24\./)
+  expect(body).toMatch(/"longitude":86\./)
+  await expect(
+    page.getByRole("heading", {
+      name: "Your room has been submitted for review.",
+    })
+  ).toBeVisible()
+})
+test("room map is optional and an existing location can be removed", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/edit-room/51")
+  await expect(
+    page.getByRole("button", { name: "Remove map location" })
+  ).toBeVisible()
+  await page.getByRole("button", { name: "Remove map location" }).click()
+  const saved = page.waitForRequest(
+    (request) =>
+      request.method() === "PUT" &&
+      request.url().endsWith("/owner/properties/51")
+  )
+  await page.getByRole("button", { name: "Save changes", exact: true }).click()
+  const body = (await saved).postDataBuffer()!.toString()
+  expect(body).toContain('"latitude":null')
+  expect(body).toContain('"longitude":null')
+})
+test("searcher can view the shared pin and calculate distance from their own location", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockMapTiles(page)
+  await page.route("**/api/v1/properties?*", (route) =>
+    route.fulfill({ json: [{ ...room, latitude: 25.61, longitude: 85.11 }] })
+  )
+  await page.goto("/")
+  await page.getByLabel("City or locality", { exact: true }).fill("Patna")
+  await page.getByRole("button", { name: "Search rooms", exact: true }).click()
+  await page.getByRole("button", { name: "Gallery room", exact: true }).click()
+  await page.getByRole("button", { name: "Distance from my location" }).click()
+  await expect(
+    page.getByText(/Approximate distance from you: 1.5 km/)
+  ).toBeVisible()
+  await page.getByRole("button", { name: "Show room on map" }).click()
+  await expect(page.locator(".leaflet-container")).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: "Open map and directions" })
+  ).toHaveAttribute("href", /destination=25.61%2C85.11/)
+})
+
+test("owner can capture current room location and a later GPS error does not erase the saved pin", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.route("**/api/v1/locations/reverse?*", (route) =>
+    route.fulfill({
+      json: {
+        city: "Patna",
+        locality: "Rajendra Nagar",
+        address: "Rajendra Nagar, Patna",
+        pinCode: "800016",
+      },
+    })
+  )
+  await page.goto("/list-room")
+  await page.getByLabel("Room location", { exact: false }).click()
+  await expect(page.getByText(/Room map pin saved:/)).toContainText(
+    "25.60000, 85.10000"
+  )
+  await expect(page.getByLabel("City", { exact: false })).toHaveValue("Patna")
+  await expect(page.getByLabel("Room location", { exact: false })).toHaveText(
+    "Refresh live location"
+  )
+  await page.evaluate(() => {
+    navigator.geolocation.getCurrentPosition = (_success, failure) =>
+      failure?.({
+        code: 1,
+        message: "Denied",
+        PERMISSION_DENIED: 1,
+        POSITION_UNAVAILABLE: 2,
+        TIMEOUT: 3,
+      })
+  })
+  await page.getByLabel("Room location", { exact: false }).click()
+  await expect(page.getByText(/Location permission blocked/)).toBeVisible()
+  await expect(page.getByText(/Room map pin saved:/)).toContainText(
+    "25.60000, 85.10000"
+  )
+})

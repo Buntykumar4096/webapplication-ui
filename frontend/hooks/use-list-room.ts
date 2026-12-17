@@ -5,7 +5,7 @@ import { useCurrentUser } from "@/hooks/use-current-user"
 import { useT } from "@/components/shared/app-preferences"
 import { createRoom, reverseAddress } from "@/lib/rooms/room-api"
 import type { Coordinates } from "@/types"
-import { api } from "@/lib/api"
+import { api, ApiError } from "@/lib/api"
 
 export type RoomPhoto = { name: string; url: string; file?: File; id?: number }
 export type ListingForm = {
@@ -44,7 +44,7 @@ export function useListRoom(editId?: number) {
   const [locating, setLocating] = useState(false)
   const [locationError, setLocationError] = useState("")
   const [accuracy, setAccuracy] = useState<number | null>(null)
-  const locationWatch = useRef<number | null>(null)
+  const locationVersion = useRef(0)
   const addressRequest = useRef<AbortController | null>(null)
   const [resolvingAddress, setResolvingAddress] = useState(false)
   const [addressFound, setAddressFound] = useState(false)
@@ -102,28 +102,22 @@ export function useListRoom(editId?: number) {
 
   useEffect(() => {
     const activeUrls = urls.current
+    const generation = locationVersion
     return () => {
       activeUrls.forEach((url) => URL.revokeObjectURL(url))
+      generation.current++
       addressRequest.current?.abort()
-      if (locationWatch.current !== null)
-        navigator.geolocation.clearWatch(locationWatch.current)
     }
   }, [])
 
   function change<K extends keyof ListingForm>(key: K, value: ListingForm[K]) {
     if (key === "city" || key === "locality") {
+      locationVersion.current++
       addressRequest.current?.abort()
       setResolvingAddress(false)
       setAddressFound(false)
       setResolvedAddress("")
-      setCoordinates(null)
-      setAccuracy(null)
-      setLocationError("")
       setLocating(false)
-      if (locationWatch.current !== null) {
-        navigator.geolocation.clearWatch(locationWatch.current)
-        locationWatch.current = null
-      }
     }
     setForm((previous) => ({ ...previous, [key]: value }))
     setFieldErrors((previous) => ({ ...previous, [key]: "" }))
@@ -159,90 +153,111 @@ export function useListRoom(editId?: number) {
     urls.current.delete(url)
     setPhotos((previous) => previous.filter((_, i) => i !== index))
   }
-  function locate() {
+  function clearLocation() {
+    locationVersion.current++
     addressRequest.current?.abort()
-    setResolvingAddress(false)
-    setAddressFound(false)
-    setResolvedAddress("")
-    let requestedAddress = false
-
-    if (locationWatch.current !== null) {
-      navigator.geolocation.clearWatch(locationWatch.current)
-      locationWatch.current = null
-    }
     setCoordinates(null)
     setAccuracy(null)
+    setLocating(false)
+    setResolvingAddress(false)
+    setResolvedAddress("")
+    setAddressFound(false)
     setLocationError("")
+  }
+  async function selectLocation(
+    point: Coordinates,
+    fillEmpty = false,
+    locationAccuracy: number | null = null
+  ) {
+    const version = ++locationVersion.current
+    addressRequest.current?.abort()
+    const controller = new AbortController()
+    addressRequest.current = controller
+    setCoordinates(point)
+    setAccuracy(locationAccuracy)
+    setLocating(false)
+    setLocationError("")
+    setResolvedAddress("")
+    setAddressFound(false)
+    setResolvingAddress(true)
+    try {
+      const address = await (async () => {
+        try {
+          return await reverseAddress(point, controller.signal)
+        } catch (failure) {
+          if (
+            !(failure instanceof ApiError) ||
+            failure.status !== 429 ||
+            controller.signal.aborted
+          )
+            throw failure
+          await new Promise((resolve) => window.setTimeout(resolve, 1100))
+          if (controller.signal.aborted)
+            throw new DOMException("Aborted", "AbortError")
+          return reverseAddress(point, controller.signal)
+        }
+      })()
+      if (controller.signal.aborted || version !== locationVersion.current)
+        return
+      setForm((previous) => ({
+        ...previous,
+        address:
+          fillEmpty && previous.address.trim()
+            ? previous.address
+            : address.address.slice(0, 300),
+        pinCode:
+          fillEmpty && previous.pinCode
+            ? previous.pinCode
+            : address.pinCode || "",
+        city: fillEmpty && previous.city.trim() ? previous.city : address.city,
+        locality:
+          fillEmpty && previous.locality.trim()
+            ? previous.locality
+            : address.locality,
+      }))
+      setResolvedAddress(
+        address.address ||
+          [address.locality, address.city].filter(Boolean).join(", ")
+      )
+      setAddressFound(true)
+      setFieldErrors((previous) => ({ ...previous, city: "", locality: "" }))
+    } catch {
+      if (!controller.signal.aborted)
+        setLocationError(
+          "Room map pin is saved. Enter city, locality and address manually if the address could not be found."
+        )
+    } finally {
+      if (!controller.signal.aborted && version === locationVersion.current)
+        setResolvingAddress(false)
+    }
+  }
+  function locate() {
     if (!window.isSecureContext || !navigator.geolocation) {
       setLocationError(
         "Location requires HTTPS or localhost in a supported browser."
       )
       return
     }
+    const version = ++locationVersion.current
+    addressRequest.current?.abort()
+    setResolvingAddress(false)
     setLocating(true)
-    locationWatch.current = navigator.geolocation.watchPosition(
+    setLocationError("")
+    navigator.geolocation.getCurrentPosition(
       (position) => {
-        setCoordinates({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        })
-        setAccuracy(position.coords.accuracy)
-        setLocating(false)
-        setLocationError("")
-        setError("")
-        if (!requestedAddress) {
-          requestedAddress = true
-          const controller = new AbortController()
-          addressRequest.current = controller
-          setResolvingAddress(true)
-          void reverseAddress(
-            {
-              latitude: position.coords.latitude,
-              longitude: position.coords.longitude,
-            },
-            controller.signal
-          )
-            .then((address) => {
-              if (controller.signal.aborted) return
-              setForm((previous) => ({
-                ...previous,
-                address: previous.address.trim()
-                  ? previous.address
-                  : address.address.slice(0, 300),
-                pinCode: previous.pinCode || address.pinCode || "",
-                city: previous.city.trim() ? previous.city : address.city,
-                locality: previous.locality.trim()
-                  ? previous.locality
-                  : address.locality,
-              }))
-              setResolvedAddress(
-                address.address ||
-                  [address.locality, address.city].filter(Boolean).join(", ")
-              )
-              setFieldErrors((previous) => ({
-                ...previous,
-                city: "",
-                locality: "",
-              }))
-              setAddressFound(true)
-            })
-            .catch(() => {
-              if (!controller.signal.aborted)
-                setLocationError(
-                  "Address could not be found. Enter city and locality manually."
-                )
-            })
-            .finally(() => {
-              if (!controller.signal.aborted) setResolvingAddress(false)
-            })
-        }
+        if (version !== locationVersion.current) return
+        void selectLocation(
+          {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          },
+          true,
+          position.coords.accuracy
+        )
       },
       (failure) => {
+        if (version !== locationVersion.current) return
         setLocating(false)
-        setCoordinates(null)
-        addressRequest.current?.abort()
-        setResolvingAddress(false)
-        setAccuracy(null)
         setLocationError(
           failure.code === 1
             ? "Location permission blocked. Allow location for this site in your browser and turn on device location."
@@ -250,10 +265,6 @@ export function useListRoom(editId?: number) {
               ? "Location request timed out. Check device location and try again."
               : "Device location is unavailable. Turn on location services and try again."
         )
-        if (failure.code === 1 && locationWatch.current !== null) {
-          navigator.geolocation.clearWatch(locationWatch.current)
-          locationWatch.current = null
-        }
       },
       { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
     )
@@ -383,6 +394,8 @@ export function useListRoom(editId?: number) {
     resolvedAddress,
     saving,
     locate,
+    selectLocation,
+    clearLocation,
     submit,
   }
 }

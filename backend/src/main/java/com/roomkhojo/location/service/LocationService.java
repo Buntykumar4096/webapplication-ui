@@ -23,7 +23,10 @@ public class LocationService {
     private final RestClient client;
     private final Map<String, CachedAddress> cache = new LinkedHashMap<>();
     private long lastRequestNanos;
+    private final Map<String,CachedPlaces> placesCache=new LinkedHashMap<>();
+    private record CachedPlaces(java.util.List<com.roomkhojo.location.dto.response.PlaceResponse> places,Instant expiresAt){}
 
+    @org.springframework.beans.factory.annotation.Autowired
     public LocationService(RestClient.Builder builder,
             @Value("${app.geocoding-url:https://nominatim.openstreetmap.org}") String baseUrl) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
@@ -32,6 +35,8 @@ public class LocationService {
         client = builder.baseUrl(baseUrl).requestFactory(factory)
                 .defaultHeader("User-Agent", "RoomKhojo/0.1 (owner-requested room address lookup)").build();
     }
+
+    LocationService(RestClient client) { this.client=client; }
 
     // Shared limit and bounded cache for the single local API instance.
     public synchronized AddressResponse reverse(double lat, double lon) {
@@ -62,6 +67,29 @@ public class LocationService {
         } catch (RestClientException ex) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Address lookup unavailable", ex);
         }
+    }
+
+    public synchronized java.util.List<com.roomkhojo.location.dto.response.PlaceResponse> search(String query) {
+        String text=query==null?"":query.trim();
+        if(text.length()<2||text.length()>200)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Enter an address between 2 and 200 characters");
+        String key=text.toLowerCase(Locale.ROOT);var cached=placesCache.get(key);
+        if(cached!=null&&cached.expiresAt().isAfter(Instant.now()))return cached.places();
+        long now=System.nanoTime();
+        if(lastRequestNanos!=0&&now-lastRequestNanos<1_000_000_000L)throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Please retry address lookup shortly");
+        lastRequestNanos=now;
+        try {
+            JsonNode body=client.get().uri(uri->uri.path("/search").queryParam("q",text).queryParam("format","jsonv2").queryParam("limit",5).queryParam("accept-language","en").build()).retrieve().body(JsonNode.class);
+            var places=new java.util.ArrayList<com.roomkhojo.location.dto.response.PlaceResponse>();
+            if(body!=null&&body.isArray())for(JsonNode item:body){
+                try{double lat=Double.parseDouble(item.path("lat").asText()),lon=Double.parseDouble(item.path("lon").asText());
+                    String label=item.path("display_name").asText("");
+                    if(Double.isFinite(lat)&&Double.isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180&&!label.isBlank())places.add(new com.roomkhojo.location.dto.response.PlaceResponse(lat,lon,label.substring(0,Math.min(500,label.length()))));
+                }catch(NumberFormatException ignored){}
+            }
+            var result=java.util.List.copyOf(places);
+            if(placesCache.size()>=500)placesCache.remove(placesCache.keySet().iterator().next());
+            placesCache.put(key,new CachedPlaces(result,Instant.now().plusSeconds(86400)));return result;
+        }catch(RestClientException ex){throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Address search unavailable. You can still choose a point on the map.",ex);}
     }
 
     static AddressResponse parse(JsonNode body) {

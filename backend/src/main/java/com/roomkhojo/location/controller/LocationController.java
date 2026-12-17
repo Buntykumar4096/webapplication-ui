@@ -18,6 +18,9 @@ public class LocationController {
         this.service = service;
     }
 
+    @GetMapping("/search")
+    public java.util.List<com.roomkhojo.location.dto.response.PlaceResponse> search(@RequestParam String q){return service.search(q);}
+
     @GetMapping("/reverse")
     public AddressResponse reverse(@RequestParam double lat, @RequestParam double lon) {
         return service.reverse(lat, lon);

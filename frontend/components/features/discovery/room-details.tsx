@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Alert } from "@/components/ui/alert"
+import { RoomLocationDetails } from "./room-location-details"
 import { RoomGallery } from "@/components/shared/room-gallery"
 import { ownerContact } from "@/lib/rooms/room-api"
 import { formatRent } from "@/lib/format"
@@ -81,6 +82,7 @@ export function RoomDetails({
               {[room.address, room.pinCode].filter(Boolean).join(" · ")}
             </p>
           )}
+          <RoomLocationDetails room={room} />
           <p className="my-6 text-2xl font-bold">
             {formatRent(room.monthlyRentPaise)}
             <small className="text-sm font-normal text-muted-foreground">

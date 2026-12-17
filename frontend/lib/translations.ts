@@ -256,4 +256,38 @@ export const hindi: Record<string, string> = {
   "Complain about owner": "मकान मालिक की शिकायत करें",
   "Take photo": "फोटो खींचें",
   "Take a room photo": "कमरे की फोटो खींचें",
+  "Room location (optional)": "कमरे की लोकेशन (वैकल्पिक)",
+  "Choose room on map": "मैप पर कमरा चुनें",
+  "Remove map location": "मैप की लोकेशन हटाएं",
+  "Use current location only when you are at the room. Otherwise choose the room on the map. Sharing a map pin is optional.":
+    "कमरे पर होने पर ही अपनी वर्तमान लोकेशन दें। अन्यथा मैप पर कमरे की जगह चुनें। लोकेशन देना वैकल्पिक है।",
+  "Room map pin saved": "कमरे की लोकेशन सेव है",
+  "Room pin selected": "कमरे की जगह चुनी गई",
+  "Room location map": "कमरे की लोकेशन का मैप",
+  "Place pin at map centre": "मैप के बीच में पिन लगाएं",
+  "Search where the room is, then tap the map or drag the pin to the exact building. Your current location is not required.":
+    "कमरे का इलाका खोजें, फिर मैप पर टैप करके या पिन खींचकर सही इमारत चुनें। आपकी वर्तमान लोकेशन जरूरी नहीं है।",
+  "Room address or locality": "कमरे का पता या इलाका",
+  "City, locality or room address": "शहर, इलाका या कमरे का पता",
+  "Find on map": "मैप पर खोजें",
+  "Searching…": "खोज रहे हैं…",
+  "Use this room location": "कमरे के लिए यह लोकेशन रखें",
+  "Room map location": "कमरे की मैप लोकेशन",
+  "Approximate distance from you": "आपसे अनुमानित दूरी",
+  "Straight-line distance. Road travel distance may differ.":
+    "यह सीधी दूरी है। सड़क से जाने की दूरी अलग हो सकती है।",
+  "Distance from my location": "मेरी लोकेशन से दूरी",
+  "Show room on map": "मैप पर कमरा देखें",
+  "Hide map": "मैप छिपाएं",
+  "Open map and directions": "मैप और रास्ता देखें",
+  "Allow location access to calculate the distance from you.":
+    "अपनी लोकेशन से दूरी जानने के लिए लोकेशन की अनुमति दें।",
+  "Your location could not be found. Please try again.":
+    "आपकी लोकेशन नहीं मिली। दोबारा कोशिश करें।",
+  "Room map pin is saved. Enter city, locality and address manually if the address could not be found.":
+    "मैप पर कमरे की जगह सेव है। पता न मिले तो शहर, इलाका और पता खुद भरें।",
+  "Enter the room address, city or locality.": "कमरे का पता, शहर या इलाका डालें।",
+  "No matching address found. Try another locality or choose a point on the map.":
+    "पता नहीं मिला। दूसरा इलाका खोजें या मैप पर जगह चुनें।",
+  "Map could not load. Please retry.": "मैप लोड नहीं हुआ। दोबारा कोशिश करें।",
 }
