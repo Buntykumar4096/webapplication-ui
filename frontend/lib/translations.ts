@@ -223,4 +223,35 @@ export const hindi: Record<string, string> = {
     "अनुरोध पूरा नहीं हुआ। दोबारा कोशिश करें।",
   "The server is temporarily unavailable. Please try again shortly.":
     "सर्वर अभी उपलब्ध नहीं है। थोड़ी देर बाद कोशिश करें।",
+  "My feedback & complaints": "मेरे सुझाव और शिकायतें",
+  "Refresh status": "स्थिति देखें",
+  "See the current status and the admin response to your submissions.":
+    "अपने सुझाव और शिकायतों की स्थिति और एडमिन का जवाब देखें।",
+  "Loading feedback…": "सुझाव लोड हो रहे हैं…",
+  "You have not submitted any feedback yet.":
+    "आपने अभी कोई सुझाव या शिकायत नहीं भेजी है।",
+  "General feedback": "सामान्य सुझाव",
+  "Fake listing": "फर्जी कमरा",
+  "Incorrect room information": "कमरे की गलत जानकारी",
+  "Misleading photos": "भ्रामक फोटो",
+  "Room unavailable": "कमरा उपलब्ध नहीं है",
+  "Complaint about owner": "मकान मालिक की शिकायत",
+  Submitted: "भेजा गया",
+  "Under review": "जांच चल रही है",
+  Dismissed: "बंद कर दिया गया",
+  Owner: "मकान मालिक",
+  Unavailable: "उपलब्ध नहीं",
+  "Admin response": "एडमिन का जवाब",
+  "Last updated": "आखिरी अपडेट",
+  Previous: "पिछला",
+  Next: "अगला",
+  Page: "पेज",
+  "This room and its owner are attached to your complaint automatically.":
+    "इस कमरे और इसके मालिक की जानकारी शिकायत में अपने आप जुड़ गई है।",
+  "Send general feedback instead": "सामान्य सुझाव भेजें",
+  "To complain about a room or its owner, open the room details and choose Report room or Complain about owner.":
+    "कमरे या मालिक की शिकायत के लिए कमरे की जानकारी खोलें और शिकायत का विकल्प चुनें।",
+  "Find a room": "कमरा ढूंढें",
+  "Report this room": "इस कमरे की शिकायत करें",
+  "Complain about owner": "मकान मालिक की शिकायत करें",
 }

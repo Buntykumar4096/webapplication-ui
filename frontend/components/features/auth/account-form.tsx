@@ -76,7 +76,12 @@ export default function AccountForm() {
           ? t("Account created. You are now signed in.")
           : t("Signed in successfully.")
       )
-      router.replace("/")
+      const returnTo = new URLSearchParams(window.location.search).get(
+        "returnTo"
+      )
+      router.replace(
+        returnTo && /^\/feedback(?:\?|$)/.test(returnTo) ? returnTo : "/"
+      )
     } catch (error) {
       setError(
         error instanceof Error

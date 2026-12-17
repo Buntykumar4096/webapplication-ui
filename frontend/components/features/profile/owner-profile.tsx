@@ -157,7 +157,7 @@ export default function OwnerProfile() {
             </section>
             <section className="mt-8">
               <div className="mb-5 flex flex-wrap gap-4 text-sm font-semibold text-primary">
-                <Link href="/feedback">{t("Feedback")}</Link>
+                <Link href="/feedback">{t("My feedback & complaints")}</Link>
               </div>
               <PageHeader
                 title={t("My rooms")}

@@ -721,7 +721,9 @@ export function AdminPanel({ module }: { module: string }) {
                     </fieldset>
                   ) : (
                     <Label>
-                      Reason / resolution
+                      {module === "reports"
+                        ? "Reply to sender / resolution (visible when resolved or dismissed)"
+                        : "Reason / resolution"}
                       <Textarea
                         name="reason"
                         maxLength={1000}

@@ -48,4 +48,12 @@ class FeedbackControllerTest {
                 .andExpect(status().isCreated());
         verify(service).create(42L, "Useful website");
     }
+    @Test
+    void historyRequiresLoginAndAlwaysUsesAuthenticatedUser() throws Exception {
+        mvc.perform(get("/api/v1/feedback/mine")).andExpect(status().isForbidden());
+        when(tokens.verifyAccessToken("test")).thenReturn(42L);when(users.isActive(42L)).thenReturn(true);
+        when(service.mine(42,0,10)).thenReturn(java.util.Map.of("items",java.util.List.of(),"total",0));
+        mvc.perform(get("/api/v1/feedback/mine?userId=99").header("Authorization","Bearer test")).andExpect(status().isOk());
+        verify(service).mine(42,0,10);verify(service,never()).mine(99,0,10);
+    }
 }

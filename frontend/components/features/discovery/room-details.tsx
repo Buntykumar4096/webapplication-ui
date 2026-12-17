@@ -134,7 +134,7 @@ export function RoomDetails({
               href={"/feedback?room=" + room.id}
               className="text-center text-sm text-primary underline"
             >
-              {t("Report this room")} · #{room.id}
+              {t("Report this room")}
             </Link>
             {error && <Alert>{error}</Alert>}
           </div>

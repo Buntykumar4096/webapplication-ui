@@ -16,6 +16,10 @@ import com.roomkhojo.feedback.service.FeedbackService;
 public class FeedbackController {
     private final FeedbackService service;
     public FeedbackController(FeedbackService service) { this.service = service; }
+    @org.springframework.web.bind.annotation.GetMapping("/mine")
+    public java.util.Map<String,Object> mine(Authentication authentication,@org.springframework.web.bind.annotation.RequestParam(defaultValue="0") int page,@org.springframework.web.bind.annotation.RequestParam(defaultValue="10") int size){return service.mine(Long.parseLong(authentication.getName()),page,size);}
+    @org.springframework.web.bind.annotation.GetMapping("/context/{id}")
+    public com.roomkhojo.feedback.dto.response.FeedbackRoomResponse context(Authentication authentication,@org.springframework.web.bind.annotation.PathVariable long id){return service.context(Long.parseLong(authentication.getName()),id);}
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public void create(Authentication authentication, @Valid @RequestBody FeedbackRequest request) {

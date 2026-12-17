@@ -263,3 +263,124 @@ test("owner can book, restore and confirm listing deletion", async ({
     page.getByRole("button", { name: "View Gallery room", exact: true })
   ).toHaveCount(0)
 })
+
+test("feedback history shows status and public admin reply without asking for room ID", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.route("**/api/v1/feedback/mine?*", (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: 8,
+            message: "Please fix this location.",
+            category: "INCORRECT_INFORMATION",
+            propertyId: 51,
+            roomTitle: "Gallery room",
+            ownerName: "Room owner",
+            status: "RESOLVED",
+            response: "The address has been corrected.",
+            createdAt: "2026-12-17T01:00:00Z",
+            updatedAt: "2026-12-17T02:00:00Z",
+          },
+        ],
+        total: 1,
+      },
+    })
+  )
+  await page.goto("/feedback")
+  await expect(
+    page.getByRole("heading", { name: "My feedback & complaints" })
+  ).toBeVisible()
+  await expect(page.getByText("Resolved", { exact: true })).toBeVisible()
+  await expect(
+    page.getByText("The address has been corrected.", { exact: true })
+  ).toBeVisible()
+  await expect(page.getByLabel("Room ID (optional)")).toHaveCount(0)
+})
+test("owner complaint automatically attaches room and owner and keeps its status", async ({
+  page,
+}) => {
+  await mockApi(page)
+  let sent = false
+  await page.route("**/api/v1/feedback/context/51", (route) =>
+    route.fulfill({
+      json: {
+        id: 51,
+        title: "Gallery room",
+        city: "Patna",
+        locality: "Rajendra Nagar",
+        ownerName: "Room owner",
+      },
+    })
+  )
+  await page.route("**/api/v1/feedback/mine?*", (route) =>
+    route.fulfill({
+      json: {
+        items: sent
+          ? [
+              {
+                id: 9,
+                message: "Owner is asking for extra charges.",
+                category: "OWNER_COMPLAINT",
+                propertyId: 51,
+                roomTitle: "Gallery room",
+                ownerName: "Room owner",
+                status: "OPEN",
+                response: null,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+            ]
+          : [],
+        total: sent ? 1 : 0,
+      },
+    })
+  )
+  await page.route("**/api/v1/feedback", async (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      message: "Owner is asking for extra charges.",
+      category: "OWNER_COMPLAINT",
+      propertyId: 51,
+    })
+    sent = true
+    await route.fulfill({ status: 201, body: "" })
+  })
+  await page.goto("/feedback?room=51&category=OWNER_COMPLAINT")
+  await expect(page.getByText("Gallery room", { exact: true })).toBeVisible()
+  await expect(
+    page.getByText("Owner: Room owner", { exact: true })
+  ).toBeVisible()
+  await expect(page.getByLabel("Room ID (optional)")).toHaveCount(0)
+  await page
+    .getByLabel("Feedback message")
+    .fill("Owner is asking for extra charges.")
+  await page.getByRole("button", { name: "Send feedback", exact: true }).click()
+  await expect(page.getByText("Submitted", { exact: true })).toBeVisible()
+})
+
+test("room complaint survives the login step", async ({ page }) => {
+  await mockApi(page, false)
+  await page.route("**/api/v1/feedback/context/51", (route) =>
+    route.fulfill({
+      json: {
+        id: 51,
+        title: "Gallery room",
+        city: "Patna",
+        locality: "Rajendra Nagar",
+        ownerName: "Room owner",
+      },
+    })
+  )
+  await page.goto("/feedback?room=51&category=OWNER_COMPLAINT")
+  await page.getByRole("link", { name: "Log in", exact: true }).click()
+  await page.getByLabel("Email address").fill("test@example.com")
+  await page.getByLabel("Password", { exact: true }).fill("test-password-123")
+  await page.getByRole("button", { name: "Log in", exact: true }).last().click()
+  await expect(page).toHaveURL(/feedback\?room=51&category=OWNER_COMPLAINT/)
+  await expect(page.getByText("Gallery room", { exact: true })).toBeVisible()
+  await expect(page.getByRole("combobox", { name: "Category" })).toContainText(
+    "Complaint about owner"
+  )
+})

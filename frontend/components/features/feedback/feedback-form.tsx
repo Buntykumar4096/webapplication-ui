@@ -6,7 +6,7 @@ import { WorkspaceHeader } from "@/components/shell/workspace-header"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { FeedbackHistory, feedbackCategories } from "./feedback-history"
 import { SelectField } from "@/components/ui/select-field"
 import { Textarea } from "@/components/ui/textarea"
 import { Alert } from "@/components/ui/alert"
@@ -20,17 +20,69 @@ export default function FeedbackForm() {
   const [message, setMessage] = useState("")
   const [category, setCategory] = useState("GENERAL_FEEDBACK")
   const [propertyId, setPropertyId] = useState("")
+  const [context, setContext] = useState<{
+    title: string
+    city: string
+    locality: string
+    ownerName: string
+  } | null>(null)
+  const [contextError, setContextError] = useState("")
+  const [contextLoading, setContextLoading] = useState(false)
+  const [revision, setRevision] = useState(0)
   useEffect(() => {
     const room = new URLSearchParams(window.location.search).get("room")
     if (room && /^[1-9][0-9]*$/.test(room))
       queueMicrotask(() => {
         setPropertyId(room)
-        setCategory("INCORRECT_INFORMATION")
+        setCategory(
+          new URLSearchParams(window.location.search).get("category") ===
+            "OWNER_COMPLAINT"
+            ? "OWNER_COMPLAINT"
+            : "INCORRECT_INFORMATION"
+        )
       })
   }, [])
+  useEffect(() => {
+    if (!propertyId || !account.user) return
+    let active = true
+    const controller = new AbortController()
+    queueMicrotask(() => {
+      if (active) {
+        setContextLoading(true)
+        setContextError("")
+      }
+    })
+    api("/feedback/context/" + propertyId, { signal: controller.signal }, true)
+      .then((r) => r.json())
+      .then((result) => {
+        if (active) setContext(result)
+      })
+      .catch((error) => {
+        if (active)
+          setContextError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load room details"
+          )
+      })
+      .finally(() => {
+        if (active) setContextLoading(false)
+      })
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [propertyId, account.user])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [sent, setSent] = useState(false)
+  function generalFeedback() {
+    setPropertyId("")
+    setContext(null)
+    setContextError("")
+    setCategory("GENERAL_FEEDBACK")
+    window.history.replaceState(null, "", "/feedback")
+  }
   async function submit(event: React.FormEvent) {
     event.preventDefault()
     setError("")
@@ -54,6 +106,7 @@ export default function FeedbackForm() {
         true
       )
       setSent(true)
+      setRevision((v) => v + 1)
       setMessage("")
     } catch (failure) {
       setError(
@@ -82,7 +135,18 @@ export default function FeedbackForm() {
         ) : !account.user ? (
           <p className="mt-6">
             {t("Please log in to send feedback.")}{" "}
-            <Link href="/account" className="text-primary underline">
+            <Link
+              href={
+                "/account?returnTo=" +
+                encodeURIComponent(
+                  "/feedback" +
+                    (propertyId
+                      ? "?room=" + propertyId + "&category=" + category
+                      : "")
+                )
+              }
+              className="text-primary underline"
+            >
               {t("Log in")}
             </Link>
           </p>
@@ -94,28 +158,61 @@ export default function FeedbackForm() {
                 value={category}
                 onValueChange={setCategory}
                 placeholder="Category"
-                options={[
-                  "GENERAL_FEEDBACK",
-                  "FAKE_LISTING",
-                  "INCORRECT_INFORMATION",
-                  "MISLEADING_PHOTOS",
-                  "ROOM_UNAVAILABLE",
-                  "OWNER_COMPLAINT",
-                ].map((value) => ({
-                  value,
-                  label: value.replaceAll("_", " "),
-                }))}
+                options={
+                  propertyId
+                    ? feedbackCategories
+                    : feedbackCategories.filter(
+                        (c) => c.value === "GENERAL_FEEDBACK"
+                      )
+                }
               />
             </Field>
-            <Field id="feedback-room" label="Room ID (optional)">
-              <Input
-                id="feedback-room"
-                type="number"
-                min="1"
-                value={propertyId}
-                onChange={(e) => setPropertyId(e.target.value)}
-              />
-            </Field>
+            {propertyId ? (
+              contextLoading ? (
+                <p role="status">{t("Loading room details…")}</p>
+              ) : contextError ? (
+                <div className="grid gap-3">
+                  <Alert>{contextError}</Alert>
+                  <Button variant="link" onClick={generalFeedback}>
+                    {t("Send general feedback instead")}
+                  </Button>
+                </div>
+              ) : (
+                context && (
+                  <div className="rounded-lg border border-border bg-muted p-4">
+                    <p className="font-semibold">{context.title}</p>
+                    <p className="text-sm">
+                      {context.locality}, {context.city}
+                    </p>
+                    <p className="mt-2 text-sm">
+                      {t("Owner")}: {context.ownerName}
+                    </p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {t(
+                        "This room and its owner are attached to your complaint automatically."
+                      )}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="px-0"
+                      onClick={generalFeedback}
+                    >
+                      {t("Send general feedback instead")}
+                    </Button>
+                  </div>
+                )
+              )
+            ) : (
+              <p className="rounded-lg bg-muted p-4 text-sm">
+                {t(
+                  "To complain about a room or its owner, open the room details and choose Report room or Complain about owner."
+                )}{" "}
+                <Link href="/" className="font-semibold text-primary underline">
+                  {t("Find a room")}
+                </Link>
+              </p>
+            )}
             <Field id="feedback-message" label={t("Feedback message")}>
               <Textarea
                 id="feedback-message"
@@ -140,12 +237,19 @@ export default function FeedbackForm() {
                 {t("Thank you! Your feedback has been sent.")}
               </p>
             )}
-            <Button type="submit" disabled={busy}>
+            <Button
+              type="submit"
+              disabled={
+                busy ||
+                (!!propertyId && (!context || contextLoading || !!contextError))
+              }
+            >
               {t(busy ? "Sending…" : "Send feedback")}
             </Button>
           </form>
         )}
       </Card>
+      {account.user && <FeedbackHistory key={revision} revision={revision} />}
     </main>
   )
 }
