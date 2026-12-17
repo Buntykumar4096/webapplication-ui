@@ -12,13 +12,22 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { login, signup } from "@/lib/auth/auth-api"
+import "@/app/admin/admin.css"
+import {
+  AdminLogin,
+  type AdminChallenge,
+} from "@/components/features/admin/admin-login"
+import { adminApi } from "@/lib/admin/admin-api"
+import { login, signup, currentUser } from "@/lib/auth/auth-api"
 
 export default function AccountForm() {
   const t = useT()
 
   const router = useRouter()
   const { notify } = usePreferences()
+  const [adminChallenge, setAdminChallenge] = useState<AdminChallenge | null>(
+    null
+  )
   const [showPassword, setShowPassword] = useState(false)
   const [register, setRegister] = useState(false)
   const [name, setName] = useState("")
@@ -46,7 +55,22 @@ export default function AccountForm() {
     setBusy(true)
     try {
       if (register) await signup(name, email, password)
-      else await login(email, password)
+      else {
+        await login(email, password)
+        const user = await currentUser()
+        if (
+          user?.roles.some((role) => role === "ADMIN" || role === "SUPER_ADMIN")
+        ) {
+          setAdminChallenge(
+            await adminApi<AdminChallenge>("/auth/login", {
+              email: email.trim(),
+              password,
+            })
+          )
+          setBusy(false)
+          return
+        }
+      }
       notify(
         register
           ? t("Account created. You are now signed in.")
@@ -66,6 +90,7 @@ export default function AccountForm() {
     setRegister(value)
     setError("")
   }
+  if (adminChallenge) return <AdminLogin initialChallenge={adminChallenge} />
   return (
     <main className="min-h-screen">
       <WorkspaceHeader />

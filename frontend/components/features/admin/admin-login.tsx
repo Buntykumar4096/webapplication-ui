@@ -6,13 +6,22 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { adminApi } from "@/lib/admin/admin-api"
-export function AdminLogin() {
+export type AdminChallenge = {
+  challenge: string
+  enrollmentRequired: boolean
+  secret?: string
+}
+export function AdminLogin({
+  initialChallenge = null,
+}: {
+  initialChallenge?: AdminChallenge | null
+}) {
   const router = useRouter()
   const [challenge, setChallenge] = useState<{
     challenge: string
     enrollmentRequired: boolean
     secret?: string
-  } | null>(null)
+  } | null>(initialChallenge)
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")

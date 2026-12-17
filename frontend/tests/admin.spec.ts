@@ -87,7 +87,7 @@ test.describe("real database admin browser flow", () => {
   }, info) => {
     const unauthorized = await request.get("/api/v1/admin/dashboard")
     expect(unauthorized.status()).toBe(401)
-    await page.goto("/admin/login")
+    await page.goto("/account")
     await page.getByLabel("Email address").fill(email)
     await page.getByLabel("Password", { exact: true }).fill(password)
     await page.getByRole("button", { name: "Show password" }).click()
@@ -95,7 +95,10 @@ test.describe("real database admin browser flow", () => {
       "type",
       "text"
     )
-    await page.getByRole("button", { name: "Continue", exact: true }).click()
+    await page
+      .getByRole("button", { name: "Log in", exact: true })
+      .last()
+      .click()
     await expect(
       page.getByText("Set up your authenticator", { exact: true })
     ).toBeVisible()
