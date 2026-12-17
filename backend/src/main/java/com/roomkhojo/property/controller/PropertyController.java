@@ -52,7 +52,7 @@ public class PropertyController {
     public List<PropertyResponse> search(@RequestParam(required = false) String location,
             @RequestParam(required = false) Long maxRentPaise, @RequestParam(required = false) String type,
             @RequestParam(required = false) Double lat, @RequestParam(required = false) Double lon,
-            @RequestParam(defaultValue = "5") double radiusKm, @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "0") double radiusKm, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "24") int size) {
         return service.search(new PropertySearchRequest(location, maxRentPaise, type, lat, lon, radiusKm, page, size));
     }

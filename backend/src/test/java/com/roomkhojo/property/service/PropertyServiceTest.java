@@ -62,7 +62,7 @@ class PropertyServiceTest {
     @org.junit.jupiter.api.Test
     void emptyLocationNeverListsAllRooms() {
         PropertyService service = new PropertyService(repository, images, files, audit);
-        assertEquals(List.of(), service.search(new PropertySearchRequest(" ", 500000L, null, null, null, 5, 0, 24)));
+        assertEquals(List.of(), service.search(new PropertySearchRequest(" ", 500000L, null, null, null, 0, 0, 24)));
         verifyNoInteractions(repository);
     }
 
@@ -84,6 +84,10 @@ class PropertyServiceTest {
 
     private static Stream<PropertySearchRequest> invalidSearches() {
         return List.of(
+                new PropertySearchRequest("Patna", null, null, null, null, 5, 0, 24),
+                new PropertySearchRequest("Patna", null, null, null, null, -1, 0, 24),
+                new PropertySearchRequest("Patna", null, null, null, null, 0, 101, 24),
+                new PropertySearchRequest("x".repeat(301), null, null, null, null, 0, 0, 24),
                 new PropertySearchRequest(null, null, null, 25.0, null, 5, 0, 24),
                 new PropertySearchRequest(null, null, null, null, 85.0, 5, 0, 24),
                 new PropertySearchRequest(null, null, null, Double.NaN, 85.0, 5, 0, 24),

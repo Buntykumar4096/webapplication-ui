@@ -186,8 +186,8 @@ public class PropertyService {
         boolean invalidCoordinates = (lat == null) != (lon == null)
                 || (lat != null && (!Double.isFinite(lat) || !Double.isFinite(lon)
                 || lat < -90 || lat > 90 || lon < -180 || lon > 180));
-        if (invalidCoordinates || !Double.isFinite(request.radiusKm()) || request.radiusKm() <= 0
-                || request.radiusKm() > 20 || request.page() < 0 || request.page() > 10000
+        if ((request.radiusKm() > 0 && lat == null) || (request.location() != null && request.location().length() > 300) || invalidCoordinates || !Double.isFinite(request.radiusKm()) || request.radiusKm() < 0
+                || request.radiusKm() > 20 || request.page() < 0 || request.page() > 100
                 || request.size() < 1 || request.size() > 100
                 || (request.maxRentPaise() != null && request.maxRentPaise() < 0)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid search parameters");

@@ -17,10 +17,9 @@ test("nearby search names its location and retains GPS when filters change", asy
     .click()
   const first = new URL((await nearby).url())
   expect(first.searchParams.get("lon")).toBe("85.1")
+  expect(first.searchParams.has("radiusKm")).toBe(false)
   const status = page.getByRole("status", { name: "Nearby search location" })
-  await expect(status).toContainText(
-    "Searching within 5 km of Test Area, Patna, Bihar"
-  )
+  await expect(status).toContainText("Searching around Test Area, Patna, Bihar")
   await page.getByLabel("Monthly budget").fill("7000")
   const filtered = page.waitForRequest((request) =>
     request.url().includes("maxRentPaise=700000")

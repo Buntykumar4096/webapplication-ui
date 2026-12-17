@@ -79,25 +79,12 @@ public class PropertyRepository {
     }
 
     public List<PropertyResponse> search(PropertySearchRequest request) {
-        StringBuilder sql = new StringBuilder(SELECT_PROPERTY);
-        MapSqlParameterSource parameters = new MapSqlParameterSource();
-        String locationMatch = "FALSE";
-        if (request.location() != null && !request.location().isBlank()) {
-            java.util.List<String> matches = new java.util.ArrayList<>();
-            String[] terms = request.location().split(",");
-            for (int i = 0; i < Math.min(terms.length, 20); i++) {
-                String term = terms[i].trim();
-                if (term.isBlank()) continue;
-                String parameter = "location" + i;
-                matches.add("(p.city LIKE :" + parameter + " ESCAPE '!' OR p.locality LIKE :" + parameter
-                        + " ESCAPE '!' OR p.pin_code LIKE :" + parameter + " ESCAPE '!' OR p.address LIKE :"
-                        + parameter + " ESCAPE '!')");
-                parameters.addValue(parameter, "%" + term.replace("!", "!!").replace("%", "!%")
-                        .replace("_", "!_") + "%");
-            }
-            if (!matches.isEmpty()) locationMatch = "(" + String.join(" OR ", matches) + ")";
-        }
-        sql.append(", ").append(locationMatch).append(" AS location_match ");
+        var matcher = new com.roomkhojo.property.service.LocationMatcher(request.location());
+        boolean hasText = request.location() != null && !request.location().isBlank();
+        boolean radiusSelected = request.radiusKm() > 0 && request.lat() != null;
+        if (!hasText && !radiusSelected) return List.of();
+        StringBuilder sql = new StringBuilder("SELECT p.*, NULL image_id ");
+        var parameters = new MapSqlParameterSource();
         if (request.lat() != null) {
             sql.append("""
                     , (6371 * 2 * ASIN(SQRT(LEAST(1,
@@ -106,28 +93,47 @@ public class PropertyRepository {
                       * POW(SIN(RADIANS(p.longitude - :lon) / 2), 2))))) distance_km
                     """);
             parameters.addValue("lat", request.lat()).addValue("lon", request.lon());
-        } else {
-            sql.append(", NULL distance_km");
-        }
-        sql.append(" FROM properties p WHERE p.status = 'PUBLISHED' AND p.is_active = TRUE AND p.moderation_status='APPROVED' AND EXISTS (SELECT 1 FROM users visible_owner WHERE visible_owner.user_id=p.owner_user_id AND visible_owner.status='ACTIVE' AND visible_owner.is_active=TRUE)");
+        } else sql.append(", NULL distance_km");
+        sql.append(" FROM properties p WHERE p.status='PUBLISHED' AND p.is_active=TRUE AND p.moderation_status='APPROVED' AND EXISTS (SELECT 1 FROM users u WHERE u.user_id=p.owner_user_id AND u.status='ACTIVE' AND u.is_active=TRUE)");
         if (request.maxRentPaise() != null) {
             sql.append(" AND p.monthly_rent_paise <= :maxRent");
             parameters.addValue("maxRent", request.maxRentPaise());
         }
         if (request.type() != null && !request.type().isBlank()) {
-            sql.append(" AND p.category = :type");
-            parameters.addValue("type", request.type());
+            sql.append(" AND p.category=:type"); parameters.addValue("type", request.type());
         }
-        if (request.lat() != null) {
-            sql.append(" HAVING distance_km <= :radius OR (distance_km IS NULL AND location_match = TRUE) ORDER BY distance_km IS NULL, distance_km ASC, p.property_id DESC");
-            parameters.addValue("radius", request.radiusKm());
-        } else {
-            sql.append(request.location() == null || request.location().isBlank() ? "" : " HAVING location_match = TRUE");
-            sql.append(" ORDER BY p.created_at DESC, p.property_id DESC");
+        sql.append(" AND p.property_id > :cursor");
+        if (radiusSelected) {
+            sql.append(" HAVING distance_km <= :radius"); parameters.addValue("radius", request.radiusKm());
         }
-        sql.append(" LIMIT :size OFFSET :offset");
-        parameters.addValue("size", request.size()).addValue("offset", request.page() * request.size());
-        return jdbc.query(sql.toString(), parameters, mapper);
+        sql.append(" ORDER BY p.property_id LIMIT 500");
+        record Match(PropertyResponse room, int score) {}
+        java.util.Comparator<Match> bestFirst = java.util.Comparator.comparingInt(Match::score).reversed()
+                .thenComparing(m -> m.room().distanceKm(), java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
+                .thenComparing(m -> m.room().createdAt(), java.util.Comparator.reverseOrder())
+                .thenComparing(m -> m.room().id(), java.util.Comparator.reverseOrder());
+        int needed = (request.page()+1)*request.size();
+        var best = new java.util.PriorityQueue<Match>(Math.min(needed, 100), bestFirst.reversed());
+        long cursor=0;
+        // Keyset batches avoid loading every listing/photo in memory or truncating fuzzy candidates.
+        while (true) {
+            parameters.addValue("cursor", cursor);
+            var batch=jdbc.query(sql.toString(), parameters, mapper);
+            for (var room:batch) {
+                int score=hasText ? matcher.score(room.city(),room.locality(),room.address(),room.pinCode()) : 1;
+                if (score==0) continue;
+                best.add(new Match(room,score)); if (best.size()>needed) best.poll();
+            }
+            if (batch.size()<500) break;
+            cursor=batch.get(batch.size()-1).id();
+        }
+        var matches=best.stream().sorted(bestFirst).skip((long)request.page()*request.size()).toList();
+        if(matches.isEmpty()) return List.of();
+        var ids=matches.stream().map(m->m.room().id()).toList();
+        // Fetch photo metadata only for the final page, then restore relevance order and distances.
+        var photos=jdbc.query(SELECT_WITHOUT_DISTANCE+" FROM properties p WHERE p.property_id IN (:ids)",Map.of("ids",ids),mapper)
+                .stream().collect(java.util.stream.Collectors.toMap(PropertyResponse::id,java.util.function.Function.identity()));
+        return matches.stream().map(m->{var r=m.room();return new PropertyResponse(r.id(),r.title(),r.type(),r.city(),r.locality(),r.monthlyRentPaise(),r.description(),photos.get(r.id()).imageUrl(),r.distanceKm(),r.createdAt(),r.address(),r.pinCode(),r.status(),r.moderationStatus(),r.moderationReason(),r.latitude(),r.longitude());}).toList();
     }
 
     public Optional<PropertyResponse> findPublished(long id) {

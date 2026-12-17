@@ -153,7 +153,7 @@ export default function RoomDiscovery() {
                   <Input
                     id="search-location"
                     className="h-12 pl-9 text-base"
-                    placeholder={t("City or locality")}
+                    placeholder={t("City, locality, landmark or state")}
                     value={discovery.form.location}
                     onChange={(event) =>
                       discovery.changeLocation(event.target.value)
@@ -211,7 +211,7 @@ export default function RoomDiscovery() {
               <Button
                 variant="secondary"
                 disabled={discovery.locating}
-                onClick={discovery.nearbySearch}
+                onClick={() => discovery.nearbySearch()}
               >
                 <MapPin className="size-4" />
                 {discovery.locating
@@ -229,7 +229,7 @@ export default function RoomDiscovery() {
                   onValueChange={discovery.changeRadius}
                   placeholder={t("Radius")}
                   options={radiusOptions}
-                  className="h-10 w-24"
+                  className="h-10 w-48"
                 />
               </Field>
             </div>
@@ -265,7 +265,9 @@ export default function RoomDiscovery() {
             aria-label="Nearby search location"
           >
             <p className="font-semibold">
-              {t("Searching within")} {discovery.radius} {t("km of")}{" "}
+              {discovery.radius === "all"
+                ? t("Searching around")
+                : `${t("Searching within")} ${discovery.radius} ${t("km of")}`}{" "}
               {discovery.addressLoading
                 ? t("your current location (finding address…)")
                 : discovery.nearbyAddress || t("your current GPS location")}
@@ -273,14 +275,18 @@ export default function RoomDiscovery() {
             {discovery.nearbyAddress && (
               <p className="mt-1 text-muted-foreground">
                 {t(
-                  "Also showing rooms with a matching city, locality, address or PIN code."
+                  discovery.radius === "all"
+                    ? "Showing matching places without a distance limit."
+                    : "Distance filter uses your GPS location. Only rooms with a shared map pin inside this radius are shown."
                 )}
               </p>
             )}
             {discovery.addressUnavailable && (
               <p className="mt-1 text-muted-foreground">
                 {t(
-                  "Address name unavailable; results use your current GPS location."
+                  discovery.radius === "all"
+                    ? "Enter a city or choose a distance filter to search using GPS."
+                    : "Address name unavailable; results use your current GPS location."
                 )}
               </p>
             )}

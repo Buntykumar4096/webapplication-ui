@@ -1,4 +1,13 @@
 export const hindi: Record<string, string> = {
+  "City, locality, landmark or state": "शहर, इलाका, लैंडमार्क या राज्य",
+  "No distance limit": "दूरी की सीमा नहीं",
+  "Searching around": "इस स्थान के आसपास खोज",
+  "Showing matching places without a distance limit.":
+    "दूरी की सीमा के बिना मिलते-जुलते स्थान दिख रहे हैं।",
+  "Distance filter uses your GPS location. Only rooms with a shared map pin inside this radius are shown.":
+    "दूरी आपकी GPS लोकेशन से मापी जाती है। इस दायरे में पिन वाले कमरे ही दिखेंगे।",
+  "Enter a city or choose a distance filter to search using GPS.":
+    "शहर लिखें या GPS से खोजने के लिए दूरी का फ़िल्टर चुनें।",
   "Edit room": "कमरा एडिट करें",
   "Save changes": "बदलाव सेव करें",
   "Room updated successfully.": "कमरा अपडेट हो गया।",

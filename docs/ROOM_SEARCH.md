@@ -1,0 +1,11 @@
+# Room location search
+
+- Public search still requires a typed place or an explicitly requested GPS search. It never defaults to all listings.
+- Matches saved city, locality, address (including landmarks/state names when supplied) and PIN. Normalize Unicode, case and punctuation; rank multiword coverage before typo quality. Supports prefixes and substrings; Latin words of four or more characters tolerate one edit, or two for words of six or more characters, including adjacent transpositions. PIN digits are not typo-corrected. Hindi exact/partial text is retained. It does not invent missing address data or transliterate arbitrary Hindi/English names.
+- Only active, approved, available rooms with active owners are candidates. Budget and type remain mandatory constraints when chosen. Ranking and pagination happen after matching, so exact results precede weaker matches even if older.
+- Fetch candidates in keyset batches of 500 with a bounded top-results queue. Photo metadata is fetched only for the final page. Search pages are 0–100, size 1–100, query at most 300 characters. A dedicated indexed search engine should replace the bounded-memory scan if listing volume grows substantially.
+- radiusKm defaults to 0 (no distance constraint). Explicit values above zero, up to 20 km, require lat and lon, and strictly exclude rooms without a map pin or beyond the radius. Coordinates without text and without an explicit radius never return every room.
+- UI defaults to No distance limit. Typed searches do not request GPS. Selecting a distance filter explicitly requests GPS and preserves the typed place; the distance is from the searcher's GPS, not a guessed text centroid. Typing a new place clears the old GPS constraint and resets the optional radius.
+- Search near me without a radius reverse-geocodes GPS and matches city/locality/PIN; it omits broad country/state terms. If reverse lookup fails, ask for a city or an explicit distance instead of returning arbitrary places.
+
+Validation: LocationMatcherTest, PropertySearchDatabaseTest (transaction rollback with local MySQL, including candidates after the first 500), PropertyServiceTest; browser search-filters.spec.ts covers optional distance, GPS, typed queries and geocoder failure. Existing responsive and owner/map/photo flows remain covered.

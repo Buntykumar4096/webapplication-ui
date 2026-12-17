@@ -24,7 +24,7 @@ export async function reverseAddress(
 export async function searchRooms(
   search: RoomSearch,
   coordinates?: Coordinates,
-  radius = "5",
+  radius = "all",
   signal?: AbortSignal
 ): Promise<Room[]> {
   const params = new URLSearchParams({ size: "100" })
@@ -35,7 +35,7 @@ export async function searchRooms(
   if (coordinates) {
     params.set("lat", String(coordinates.latitude))
     params.set("lon", String(coordinates.longitude))
-    params.set("radiusKm", radius)
+    if (radius !== "all") params.set("radiusKm", radius)
   }
   return (await api(`/properties?${params}`, { signal })).json()
 }

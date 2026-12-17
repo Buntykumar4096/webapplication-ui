@@ -26,7 +26,7 @@ export function useRoomDiscovery() {
   const [searchedLocation, setSearchedLocation] = useState("")
   const [hasLocation, setHasLocation] = useState(false)
   const [locating, setLocating] = useState(false)
-  const [radius, setRadius] = useState("5")
+  const [radius, setRadius] = useState("all")
   const [coordinates, setCoordinates] = useState<Coordinates | undefined>()
   const nearbyTerms = useRef("")
   const currentFilters = useRef({ form, radius })
@@ -68,7 +68,7 @@ export function useRoomDiscovery() {
     async (
       search: RoomSearch,
       point?: Coordinates,
-      distance = "5",
+      distance = "all",
       favourites = false
     ) => {
       requestRef.current?.abort()
@@ -111,8 +111,19 @@ export function useRoomDiscovery() {
   }
   function search(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (radius !== "all" && !coordinates) {
+      nearbySearch(radius, true)
+      return
+    }
     void load(
-      coordinates ? { ...form, location: nearbyTerms.current } : form,
+      coordinates
+        ? {
+            ...form,
+            location:
+              form.location.trim() ||
+              (radius === "all" ? nearbyTerms.current : ""),
+          }
+        : form,
       coordinates,
       radius
     )
@@ -136,11 +147,13 @@ export function useRoomDiscovery() {
     setShowSaved(false)
     setLoading(false)
     clearNearby()
+    setRadius("all")
     setForm((previous) => ({ ...previous, location }))
   }
   function reset() {
     clearNearby()
     setForm(defaultSearch)
+    setRadius("all")
     void load(defaultSearch)
   }
   function favourites() {
@@ -152,7 +165,7 @@ export function useRoomDiscovery() {
     void load(defaultSearch, undefined, radius, true)
     scrollToRooms()
   }
-  function nearbySearch() {
+  function nearbySearch(distance = radius, keepText = false) {
     if (!window.isSecureContext || !navigator.geolocation) {
       setError(
         "Location needs HTTPS or localhost and device location services."
@@ -160,6 +173,10 @@ export function useRoomDiscovery() {
       return
     }
     clearNearby()
+    requestRef.current?.abort()
+    setLoading(false)
+    setShowSaved(false)
+    setRooms([])
     setError("")
     setLocating(true)
     const generation = locationGeneration.current
@@ -170,8 +187,12 @@ export function useRoomDiscovery() {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
         }
-        setForm((previous) => ({ ...previous, location: "" }))
-        void load({ ...form, location: "" }, point, radius)
+        const typedLocation = keepText ? form.location.trim() : ""
+        setForm((previous) => ({ ...previous, location: typedLocation }))
+        setCoordinates(point)
+        setHasLocation(true)
+        if (distance !== "all" || typedLocation)
+          void load({ ...form, location: typedLocation }, point, distance)
         setLocating(false)
         const controller = new AbortController()
         addressRequest.current = controller
@@ -182,15 +203,21 @@ export function useRoomDiscovery() {
               setNearbyAddress(
                 address.address || `${address.locality}, ${address.city}`
               )
-              nearbyTerms.current =
-                address.searchLocation ||
-                [address.city, address.locality, address.pinCode]
-                  .filter(Boolean)
-                  .join(",")
+              nearbyTerms.current = [
+                address.city,
+                address.locality,
+                address.pinCode,
+              ]
+                .filter(Boolean)
+                .join(",")
               void load(
                 {
                   ...currentFilters.current.form,
-                  location: nearbyTerms.current,
+                  location:
+                    currentFilters.current.form.location.trim() ||
+                    (currentFilters.current.radius === "all"
+                      ? nearbyTerms.current
+                      : ""),
                 },
                 point,
                 currentFilters.current.radius
@@ -198,7 +225,13 @@ export function useRoomDiscovery() {
             }
           })
           .catch(() => {
-            if (!controller.signal.aborted) setAddressUnavailable(true)
+            if (!controller.signal.aborted) {
+              setAddressUnavailable(true)
+              if (currentFilters.current.radius === "all" && !typedLocation)
+                setError(
+                  "Enter a city or choose a distance filter to search using GPS."
+                )
+            }
           })
           .finally(() => {
             if (!controller.signal.aborted) setAddressLoading(false)
@@ -222,7 +255,17 @@ export function useRoomDiscovery() {
   function changeRadius(value: string) {
     setRadius(value)
     if (coordinates)
-      void load({ ...form, location: nearbyTerms.current }, coordinates, value)
+      void load(
+        {
+          ...form,
+          location:
+            form.location.trim() ||
+            (value === "all" ? nearbyTerms.current : ""),
+        },
+        coordinates,
+        value
+      )
+    else if (value !== "all") nearbySearch(value, true)
   }
   async function toggleSaved(id: number) {
     if (!account.user) {
