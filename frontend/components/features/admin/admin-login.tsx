@@ -1,11 +1,11 @@
 "use client"
-import { useState, type FormEvent } from "react"
+import { useState, useEffect, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { Eye, EyeOff, ShieldCheck, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { adminApi } from "@/lib/admin/admin-api"
+import { adminApi, AdminError } from "@/lib/admin/admin-api"
 export type AdminChallenge = {
   challenge: string
   enrollmentRequired: boolean
@@ -22,9 +22,40 @@ export function AdminLogin({
     enrollmentRequired: boolean
     secret?: string
   } | null>(initialChallenge)
+  const [error, setError] = useState("")
+  const [remaining, setRemaining] = useState<number | null>(null)
+  useEffect(() => {
+    if (!challenge) return
+    let expires: number
+    try {
+      expires =
+        JSON.parse(
+          atob(
+            challenge.challenge
+              .split(".")[1]
+              .replaceAll("-", "+")
+              .replaceAll("_", "/")
+          )
+        ).exp * 1000
+    } catch {
+      return
+    }
+    const update = () => {
+      const seconds = Math.max(0, Math.ceil((expires - Date.now()) / 1000))
+      setRemaining(seconds)
+      if (seconds === 0) {
+        setChallenge(null)
+        setError(
+          "Sign-in setup expired. Enter your email and password again. For first-time setup, use the new authenticator key shown after signing in."
+        )
+      }
+    }
+    const timer = window.setInterval(update, 1000)
+    queueMicrotask(update)
+    return () => window.clearInterval(timer)
+  }, [challenge])
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState("")
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true)
@@ -45,7 +76,17 @@ export function AdminLogin({
           })
         )
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Unable to sign in")
+      if (
+        error instanceof AdminError &&
+        error.status === 401 &&
+        /challenge.*expired|challenge.*invalid/i.test(error.message)
+      ) {
+        setChallenge(null)
+        setError(
+          "Sign-in setup expired. Enter your email and password again. For first-time setup, replace the old authenticator entry with the new setup key."
+        )
+      } else
+        setError(error instanceof Error ? error.message : "Unable to sign in")
     } finally {
       setBusy(false)
     }
@@ -57,7 +98,7 @@ export function AdminLogin({
         <p className="admin-eyebrow">ROOMKHOJO ADMINISTRATION</p>
         <h1>{challenge ? "Authenticator verification" : "Admin sign in"}</h1>
         <p>Restricted access for authorized administrators.</p>
-        <form onSubmit={submit}>
+        <form key={challenge ? "mfa" : "password"} onSubmit={submit}>
           {!challenge ? (
             <>
               <Label>
@@ -99,8 +140,19 @@ export function AdminLogin({
                     Authenticator or another TOTP app using this key. Keep the
                     key private.
                   </p>
+                  <p>
+                    Choose a time-based account in your authenticator. If you
+                    sign in again before setup is complete, use the new key
+                    shown here.
+                  </p>
                   <code className="admin-secret">{challenge.secret}</code>
                 </div>
+              )}
+              {remaining !== null && (
+                <p role="timer">
+                  Time remaining: {Math.floor(remaining / 60)}:
+                  {String(remaining % 60).padStart(2, "0")}
+                </p>
               )}
               <Label>
                 6-digit authenticator code
