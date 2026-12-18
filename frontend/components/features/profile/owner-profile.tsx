@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog"
 import { logout } from "@/lib/auth/auth-api"
 import { RoomDetails } from "@/components/features/discovery/room-details"
+import { GeneratePosterButton } from "@/components/features/posters/generate-poster"
 import type { Room } from "@/types"
 
 export default function OwnerProfile() {
@@ -202,7 +203,7 @@ export default function OwnerProfile() {
                               </strong>
                               <p>
                                 {room.moderationReason ||
-                                  "Your room will appear in search after administrator approval."}
+                                  "This listing is not public. Check its status or contact support."}
                               </p>
                             </div>
                           )}
@@ -217,6 +218,7 @@ export default function OwnerProfile() {
                               {t("Edit room")}
                             </Link>
                           </Button>
+                          <GeneratePosterButton roomId={room.id} />
                           <p className="text-sm font-semibold text-primary">
                             {t(
                               room.status === "BOOKED"

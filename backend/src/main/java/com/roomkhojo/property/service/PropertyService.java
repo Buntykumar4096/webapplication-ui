@@ -127,8 +127,8 @@ public class PropertyService {
     }
 
     @Transactional(readOnly = true)
-    public byte[] image(long id) {
-        String key = repository.findImageKey(id)
+    public byte[] image(long id, Long userId) {
+        String key = repository.findImageKey(id, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         try {
             return files.read(key);

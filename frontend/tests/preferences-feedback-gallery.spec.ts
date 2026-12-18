@@ -133,7 +133,7 @@ test("owner edit loads existing details and saves retained photos", async ({
   expect(request.postDataBuffer()?.toString()).toContain("retainedPhotoIds")
   expect(request.postDataBuffer()?.toString()).toContain("Updated room")
   await expect(
-    page.getByText("Room updated and submitted for review.", { exact: true })
+    page.getByText("Room updated successfully.", { exact: true })
   ).toBeVisible()
 })
 
@@ -539,7 +539,7 @@ test("owner can select a different room location without using device GPS", asyn
   expect(body).toMatch(/"longitude":86\./)
   await expect(
     page.getByRole("heading", {
-      name: "Your room has been submitted for review.",
+      name: "Your room is now listed.",
     })
   ).toBeVisible()
 })

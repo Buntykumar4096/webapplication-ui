@@ -39,6 +39,7 @@ export function useListRoom(editId?: number) {
   const [error, setError] = useState("")
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [success, setSuccess] = useState(false)
+  const [createdId, setCreatedId] = useState<number | null>(editId || null)
   const [contactConsent, setContactConsent] = useState(false)
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null)
   const [locating, setLocating] = useState(false)
@@ -357,7 +358,10 @@ export function useListRoom(editId?: number) {
           )
         )
         await api(`/owner/properties/${editId}`, { method: "PUT", body }, true)
-      } else await createRoom(body)
+      } else {
+        const created = await createRoom(body)
+        setCreatedId(created.id)
+      }
       setSuccess(true)
       window.scrollTo({ top: 0, behavior: "smooth" })
     } catch (error) {
@@ -383,6 +387,7 @@ export function useListRoom(editId?: number) {
     error: error || account.error,
     fieldErrors,
     success,
+    createdId,
     contactConsent,
     setContactConsent,
     coordinates,

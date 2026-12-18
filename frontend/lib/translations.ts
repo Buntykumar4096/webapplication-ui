@@ -1,4 +1,47 @@
 export const hindi: Record<string, string> = {
+  "Your room is now listed.": "आपका कमरा लिस्ट हो गया है।",
+  "Your room is visible in location searches unless it has been restricted by an administrator.":
+    "आपका कमरा लोकेशन से खोजने पर दिखेगा, जब तक एडमिन ने उसे प्रतिबंधित न किया हो।",
+  "This listing is not public. Check its status or contact support.":
+    "यह लिस्टिंग सार्वजनिक नहीं है। इसका स्टेटस देखें या सहायता लें।",
+  "This listing is not public. Its QR page will not show room details until the restriction is removed.":
+    "यह लिस्टिंग सार्वजनिक नहीं है। प्रतिबंध हटने तक QR पर कमरे की जानकारी नहीं दिखेगी।",
+  "Generate To-Let Poster": "टू-लेट पोस्टर बनाएँ",
+  "Download a print-ready poster. The QR link stays the same when room details change.":
+    "प्रिंट करने वाला पोस्टर डाउनलोड करें। कमरे की जानकारी बदलने पर भी QR लिंक नहीं बदलेगा।",
+  "Your listing is under review. The QR page will show room details only after approval.":
+    "आपकी लिस्टिंग की समीक्षा हो रही है। मंजूरी के बाद ही QR पेज पर कमरे की जानकारी दिखेगी।",
+  "Paper size": "कागज़ का आकार",
+  "Poster color": "पोस्टर का रंग",
+  Color: "रंगीन",
+  "Ink-saving black & white": "स्याही बचाने वाला ब्लैक एंड व्हाइट",
+  "Download PDF": "PDF डाउनलोड करें",
+  "Download PNG": "PNG डाउनलोड करें",
+  "Print poster": "पोस्टर प्रिंट करें",
+  "Share poster": "पोस्टर शेयर करें",
+  "Share on WhatsApp": "WhatsApp पर शेयर करें",
+  "QR visits in the last 30 days": "पिछले 30 दिनों में QR से विज़िट",
+  "Print at actual size (100%). Keep the QR clear and avoid folds, glare or cropping.":
+    "असली आकार (100%) में प्रिंट करें। QR को साफ रखें और मोड़, चमक या कटने से बचाएँ।",
+  "WhatsApp shares the room link. Share poster sends the image on supported phones.":
+    "WhatsApp से कमरे का लिंक शेयर होगा। समर्थित फोन पर पोस्टर शेयर से फोटो भेज सकते हैं।",
+  "Generating poster…": "पोस्टर बन रहा है…",
+  "Poster downloaded. Attach it in WhatsApp or use the WhatsApp link below.":
+    "पोस्टर डाउनलोड हो गया। इसे WhatsApp में लगाएँ या नीचे का लिंक इस्तेमाल करें।",
+  "Unable to export the poster. Please try again.":
+    "पोस्टर एक्सपोर्ट नहीं हो पाया। फिर कोशिश करें।",
+  "Unable to generate the poster. Please try again.":
+    "पोस्टर नहीं बन पाया। फिर कोशिश करें।",
+  "Unable to load your room. Please try again.":
+    "आपका कमरा लोड नहीं हुआ। फिर कोशिश करें।",
+  "This room is not publicly available.":
+    "यह कमरा अभी सार्वजनिक रूप से उपलब्ध नहीं है।",
+  "The listing may be under review, unpublished or removed by its owner.":
+    "लिस्टिंग की समीक्षा हो रही हो सकती है या इसे हटा दिया गया है।",
+  "Find nearby rooms": "आसपास कमरे ढूंढें",
+  "Unable to load this room. Please try again.":
+    "यह कमरा लोड नहीं हुआ। फिर कोशिश करें।",
+  "Open room page": "कमरे का पेज खोलें",
   "City, locality, landmark or state": "शहर, इलाका, लैंडमार्क या राज्य",
   "No distance limit": "दूरी की सीमा नहीं",
   "Searching around": "इस स्थान के आसपास खोज",

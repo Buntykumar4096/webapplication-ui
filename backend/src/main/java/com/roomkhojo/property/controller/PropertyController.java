@@ -1,6 +1,5 @@
 package com.roomkhojo.property.controller;
 
-import java.time.Duration;
 import java.util.List;
 
 import jakarta.validation.Valid;
@@ -58,8 +57,8 @@ public class PropertyController {
     }
 
     @GetMapping("/properties/{id}")
-    public PropertyResponse detail(@PathVariable long id) {
-        return service.detail(id);
+    public ResponseEntity<PropertyResponse> detail(@PathVariable long id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.detail(id));
     }
 
     @GetMapping("/properties/{id}/photos")
@@ -102,9 +101,9 @@ public class PropertyController {
     public record AvailabilityRequest(@jakarta.validation.constraints.NotNull Boolean available) { }
 
     @GetMapping("/properties/images/{id}")
-    public ResponseEntity<byte[]> image(@PathVariable long id) {
+    public ResponseEntity<byte[]> image(@PathVariable long id, Authentication authentication) {
         return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
-                .cacheControl(CacheControl.maxAge(Duration.ofHours(1))).body(service.image(id));
+                .cacheControl(CacheControl.noStore()).body(service.image(id, authentication == null ? null : userId(authentication)));
     }
 
     @GetMapping("/contact/{id}")

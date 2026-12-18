@@ -46,9 +46,9 @@ public class PropertyRepository {
         KeyHolder keys = new GeneratedKeyHolder();
         jdbc.update("""
                 INSERT INTO properties(owner_user_id, title, category, city, locality, monthly_rent_paise,
-                                       description, latitude, longitude, contact_phone, contact_consent, created_by_user_id, updated_by_user_id, address, pin_code)
+                                       description, latitude, longitude, contact_phone, contact_consent, created_by_user_id, updated_by_user_id, address, pin_code, moderation_status)
                 VALUES (:ownerId, :title, :type, :city, :locality, :rent,
-                        :description, :latitude, :longitude, :phone, :consent, :ownerId, :ownerId, :address, :pinCode)
+                        :description, :latitude, :longitude, :phone, :consent, :ownerId, :ownerId, :address, :pinCode, 'APPROVED')
                 """, parameters, keys, new String[] {"property_id"});
         return Objects.requireNonNull(keys.getKey()).longValue();
     }
@@ -138,7 +138,7 @@ public class PropertyRepository {
 
     public Optional<PropertyResponse> findPublished(long id) {
         return jdbc.query(SELECT_WITHOUT_DISTANCE + """
-                FROM properties p WHERE p.property_id = :id AND p.status = 'PUBLISHED' AND p.is_active = TRUE AND p.moderation_status='APPROVED' AND EXISTS (SELECT 1 FROM users visible_owner WHERE visible_owner.user_id=p.owner_user_id AND visible_owner.status='ACTIVE' AND visible_owner.is_active=TRUE)
+                FROM properties p WHERE p.property_id = :id AND p.status IN ('PUBLISHED','BOOKED') AND p.is_active = TRUE AND p.moderation_status='APPROVED' AND EXISTS (SELECT 1 FROM users visible_owner WHERE visible_owner.user_id=p.owner_user_id AND visible_owner.status='ACTIVE' AND visible_owner.is_active=TRUE)
                 """, Map.of("id", id), mapper).stream().findFirst();
     }
 
@@ -147,6 +147,11 @@ public class PropertyRepository {
                 FROM properties p WHERE p.owner_user_id = :ownerId AND p.status IN ('PUBLISHED', 'BOOKED') AND p.is_active = TRUE
                 ORDER BY p.property_id DESC
                 """, Map.of("ownerId", ownerId), mapper);
+    }
+
+    public Optional<PropertyResponse> findOwnedPoster(long ownerId,long id) {
+        return jdbc.query(SELECT_WITHOUT_DISTANCE+" FROM properties p WHERE p.property_id=:id AND p.owner_user_id=:owner AND p.is_active=TRUE AND p.status IN ('PUBLISHED','BOOKED')",
+                Map.of("id",id,"owner",ownerId),mapper).stream().findFirst();
     }
 
     public int setAvailability(long ownerId, long id, boolean available) {
@@ -186,7 +191,7 @@ public class PropertyRepository {
         jdbc.update("""
                 UPDATE properties SET title=:title, category=:category, city=:city, locality=:locality, monthly_rent_paise=:rent,
                 description=:description, latitude=:latitude, longitude=:longitude, address=:address, pin_code=:pin,
-                contact_phone=:phone, contact_consent=:consent, updated_by_user_id=:owner, moderation_status='PENDING_REVIEW', moderation_reason=NULL
+                contact_phone=:phone, contact_consent=:consent, updated_by_user_id=:owner, moderation_reason=CASE WHEN moderation_status IN ('REJECTED','UNPUBLISHED') THEN moderation_reason ELSE NULL END, moderation_status=CASE WHEN moderation_status IN ('REJECTED','UNPUBLISHED') THEN moderation_status ELSE 'APPROVED' END
                 WHERE property_id=:id AND owner_user_id=:owner AND is_active=TRUE
                 """, parameters);
     }
@@ -212,16 +217,17 @@ public class PropertyRepository {
         return jdbc.query("""
                 SELECT i.property_image_id FROM property_images i JOIN properties p ON p.property_id=i.property_id
                 WHERE p.property_id=:id AND p.is_active=TRUE AND i.status='ACTIVE'
-                  AND ((p.status='PUBLISHED' AND p.moderation_status='APPROVED' AND EXISTS (SELECT 1 FROM users visible_owner WHERE visible_owner.user_id=p.owner_user_id AND visible_owner.status='ACTIVE' AND visible_owner.is_active=TRUE)) OR p.owner_user_id=:userId)
+                  AND ((p.status IN ('PUBLISHED','BOOKED') AND p.moderation_status='APPROVED' AND EXISTS (SELECT 1 FROM users visible_owner WHERE visible_owner.user_id=p.owner_user_id AND visible_owner.status='ACTIVE' AND visible_owner.is_active=TRUE)) OR p.owner_user_id=:userId)
                 ORDER BY i.sort_order, i.property_image_id
                 """, parameters, (rs, row) -> "/api/v1/properties/images/" + rs.getLong(1));
     }
 
-    public Optional<String> findImageKey(long id) {
+    public Optional<String> findImageKey(long id, Long userId) {
         return jdbc.query("""
                 SELECT i.storage_key FROM property_images i JOIN properties p ON p.property_id = i.property_id
                 WHERE i.property_image_id = :id AND i.status = 'ACTIVE' AND p.status IN ('PUBLISHED', 'BOOKED') AND p.is_active = TRUE AND i.storage_key IS NOT NULL
-                """, Map.of("id", id), (rs, rowNum) -> rs.getString(1)).stream().findFirst();
+                  AND (p.owner_user_id=:userId OR (p.moderation_status='APPROVED' AND EXISTS (SELECT 1 FROM users u WHERE u.user_id=p.owner_user_id AND u.status='ACTIVE' AND u.is_active=TRUE)))
+                """, new MapSqlParameterSource("id", id).addValue("userId", userId), (rs, rowNum) -> rs.getString(1)).stream().findFirst();
     }
 
     public Optional<String> findContact(long id) {

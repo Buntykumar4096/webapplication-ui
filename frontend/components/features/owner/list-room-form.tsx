@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SelectField } from "@/components/ui/select-field"
 import { Textarea } from "@/components/ui/textarea"
+import { GeneratePosterButton } from "@/components/features/posters/generate-poster"
 import { roomTypes } from "@/config/room-options"
 import { formatRent } from "@/lib/format"
 
@@ -81,9 +82,7 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
           <CheckCircle2 className="mx-auto mb-5 size-14 text-success" />
           <h1 className="text-3xl font-bold tracking-tight">
             {t(
-              editId
-                ? "Room updated and submitted for review."
-                : "Your room has been submitted for review."
+              editId ? "Room updated successfully." : "Your room is now listed."
             )}
           </h1>
           <div className="my-6 overflow-hidden rounded-lg border border-border text-left">
@@ -111,9 +110,14 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
             {t(
               editId
                 ? "Your changes have been saved."
-                : "Your room has been added and can now be found by location."
+                : "Your room is visible in location searches unless it has been restricted by an administrator."
             )}
           </p>
+          {listing.createdId && (
+            <div className="mt-5">
+              <GeneratePosterButton roomId={listing.createdId} />
+            </div>
+          )}
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button asChild>
               <Link href="/profile">
