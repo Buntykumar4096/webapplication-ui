@@ -568,7 +568,11 @@ test("searcher can view the shared pin and calculate distance from their own loc
   await mockApi(page)
   await mockMapTiles(page)
   await page.route("**/api/v1/properties?*", (route) =>
-    route.fulfill({ json: [{ ...room, latitude: 25.61, longitude: 85.11 }] })
+    route.fulfill({
+      json: [
+        { ...room, latitude: 25.61, longitude: 85.11, locationShared: true },
+      ],
+    })
   )
   await page.goto("/")
   await page.getByLabel("City or locality", { exact: true }).fill("Patna")
@@ -623,4 +627,123 @@ test("owner can capture current room location and a later GPS error does not era
   await expect(page.getByText(/Room map pin saved:/)).toContainText(
     "25.60000, 85.10000"
   )
+})
+
+for (const shared of [false, undefined])
+  test(`private or legacy room pin never renders map or distance (${shared})`, async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await page.route("**/api/v1/properties?*", (route) =>
+      route.fulfill({
+        json: [
+          {
+            ...room,
+            latitude: 25.61,
+            longitude: 85.11,
+            distanceKm: 1.5,
+            locationShared: shared,
+          },
+        ],
+      })
+    )
+    await page.goto("/")
+    await page.getByLabel("City or locality", { exact: true }).fill("Patna")
+    await page
+      .getByRole("button", { name: "Search rooms", exact: true })
+      .click()
+    await expect(page.getByText(/km away \(straight line\)/)).toHaveCount(0)
+    await page
+      .getByRole("button", { name: "Gallery room", exact: true })
+      .click()
+    await expect(
+      page.getByRole("button", { name: "Show room on map" })
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole("button", { name: "Distance from my location" })
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole("link", { name: "Open map and directions" })
+    ).toHaveCount(0)
+    await expect(page.locator(".leaflet-container")).toHaveCount(0)
+  })
+
+test("owner explicitly enables sharing and can revoke it on edit", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/edit-room/51")
+  const share = page.getByRole("checkbox", {
+    name: "Share this room map pin publicly (optional)",
+  })
+  await expect(share).not.toBeChecked()
+  await expect(share).toBeEnabled()
+  await share.check()
+  const save = page.waitForRequest(
+    (r) => r.method() === "PUT" && r.url().endsWith("/owner/properties/51")
+  )
+  await page.getByRole("button", { name: "Save changes", exact: true }).click()
+  expect((await save).postDataBuffer()!.toString()).toContain(
+    '"locationShared":true'
+  )
+  await page.route("**/api/v1/owner/properties/51", async (route) => {
+    if (route.request().method() !== "GET")
+      return route.fulfill({ status: 204 })
+    return route.fulfill({
+      json: {
+        property: {
+          title: room.title,
+          type: "Single Room",
+          city: room.city,
+          locality: room.locality,
+          monthlyRentPaise: room.monthlyRentPaise,
+          description: "",
+          latitude: 25.6,
+          longitude: 85.1,
+          locationShared: true,
+        },
+        photos: [{ id: 1, url: "/api/v1/properties/images/1" }],
+      },
+    })
+  })
+  await page.goto("/edit-room/51")
+  await expect(share).toBeChecked()
+  await share.uncheck()
+  const revoke = page.waitForRequest(
+    (r) => r.method() === "PUT" && r.url().endsWith("/owner/properties/51")
+  )
+  await page.getByRole("button", { name: "Save changes", exact: true }).click()
+  expect((await revoke).postDataBuffer()!.toString()).toContain(
+    '"locationShared":false'
+  )
+})
+
+test("choosing GPS only fills a private pin until the owner opts in", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.route("**/api/v1/locations/reverse?*", (route) =>
+    route.fulfill({
+      json: {
+        city: "Patna",
+        locality: "Rajendra Nagar",
+        address: "Patna, Bihar",
+      },
+    })
+  )
+  await page.goto("/list-room")
+  const share = page.getByRole("checkbox", {
+    name: "Share this room map pin publicly (optional)",
+  })
+  await expect(share).not.toBeChecked()
+  await expect(share).toBeDisabled()
+  await page.getByLabel("Room location").click()
+  await expect(share).toBeEnabled()
+  await expect(share).not.toBeChecked()
+  await share.check()
+  await page
+    .getByRole("button", { name: "Remove map location", exact: true })
+    .click()
+  await expect(share).not.toBeChecked()
+  await expect(share).toBeDisabled()
 })

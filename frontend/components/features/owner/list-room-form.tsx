@@ -272,6 +272,24 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                         "Use current location only when you are at the room. Otherwise choose the room on the map. Sharing a map pin is optional."
                       )}
                     </p>
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        id="share-room-map"
+                        checked={listing.shareLocation}
+                        disabled={!listing.coordinates}
+                        onCheckedChange={(value) =>
+                          listing.setShareLocation(value === true)
+                        }
+                      />
+                      <Label htmlFor="share-room-map">
+                        {t("Share this room map pin publicly (optional)")}
+                      </Label>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {t(
+                        "Map sharing is off by default. Selecting GPS or a pin does not share it until you enable this option."
+                      )}
+                    </p>
                     {choosingLocation && (
                       <RoomMapPicker
                         initial={listing.coordinates}

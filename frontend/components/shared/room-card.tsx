@@ -77,7 +77,7 @@ export function RoomCard({
           <MapPin className="size-4 shrink-0" />
           {room.locality}, {room.city}
         </p>
-        {room.distanceKm != null && (
+        {room.locationShared === true && room.distanceKm != null && (
           <p className="mt-2 text-sm text-primary">
             {room.distanceKm.toFixed(1)} km away (straight line)
           </p>

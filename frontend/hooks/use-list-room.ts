@@ -41,6 +41,7 @@ export function useListRoom(editId?: number) {
   const [success, setSuccess] = useState(false)
   const [createdId, setCreatedId] = useState<number | null>(editId || null)
   const [contactConsent, setContactConsent] = useState(false)
+  const [shareLocation, setShareLocation] = useState(false)
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null)
   const [locating, setLocating] = useState(false)
   const [locationError, setLocationError] = useState("")
@@ -75,6 +76,7 @@ export function useListRoom(editId?: number) {
           description: p.description || "",
         })
         setContactConsent(p.contactConsent)
+        setShareLocation(p.locationShared === true)
         setCoordinates(
           p.latitude != null && p.longitude != null
             ? { latitude: p.latitude, longitude: p.longitude }
@@ -158,6 +160,7 @@ export function useListRoom(editId?: number) {
     locationVersion.current++
     addressRequest.current?.abort()
     setCoordinates(null)
+    setShareLocation(false)
     setAccuracy(null)
     setLocating(false)
     setResolvingAddress(false)
@@ -331,6 +334,7 @@ export function useListRoom(editId?: number) {
               pinCode: form.pinCode || null,
               monthlyRentPaise: paise,
               description: form.description.trim(),
+              locationShared: shareLocation && !!coordinates,
               latitude: coordinates?.latitude ?? null,
               longitude: coordinates?.longitude ?? null,
               contactPhone: form.contact || null,
@@ -391,6 +395,8 @@ export function useListRoom(editId?: number) {
     contactConsent,
     setContactConsent,
     coordinates,
+    shareLocation,
+    setShareLocation,
     locating,
     locationError,
     accuracy,

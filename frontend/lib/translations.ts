@@ -1,4 +1,8 @@
 export const hindi: Record<string, string> = {
+  "Share this room map pin publicly (optional)":
+    "इस कमरे का मैप पिन सबके साथ शेयर करें (वैकल्पिक)",
+  "Map sharing is off by default. Selecting GPS or a pin does not share it until you enable this option.":
+    "मैप शेयरिंग पहले से बंद है। GPS या पिन चुनने के बाद भी यह विकल्प चालू करने पर ही मैप शेयर होगा।",
   "Your room is now listed.": "आपका कमरा लिस्ट हो गया है।",
   "Your room is visible in location searches unless it has been restricted by an administrator.":
     "आपका कमरा लोकेशन से खोजने पर दिखेगा, जब तक एडमिन ने उसे प्रतिबंधित न किया हो।",

@@ -12,7 +12,12 @@ export function RoomLocationDetails({ room }: { room: Room }) {
     [distance, setDistance] = useState<number | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("")
-  if (room.latitude == null || room.longitude == null) return null
+  if (
+    room.locationShared !== true ||
+    room.latitude == null ||
+    room.longitude == null
+  )
+    return null
   const point = { latitude: room.latitude, longitude: room.longitude }
   const shown = distance ?? room.distanceKm
   const target = point.latitude + "," + point.longitude

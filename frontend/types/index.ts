@@ -1,6 +1,7 @@
 export type User = { id: number; name: string; email: string; roles: string[] }
 
 export type Room = {
+  locationShared?: boolean
   latitude?: number | null
   longitude?: number | null
   status?: string

@@ -24,7 +24,14 @@ public record PropertyCreateRequest(
         @Pattern(regexp = "(?:[0-9]{10})?") String contactPhone,
         boolean contactConsent,
         @Size(max = 300) String address,
-        @Pattern(regexp = "[1-9][0-9]{5}", message = "Enter a valid 6-digit PIN code") String pinCode) {
+        @Pattern(regexp = "[1-9][0-9]{5}", message = "Enter a valid 6-digit PIN code") String pinCode, boolean locationShared) {
+
+    public PropertyCreateRequest(String title,String type,String city,String locality,Long rent,String description,BigDecimal latitude,BigDecimal longitude,String phone,boolean consent,String address,String pinCode) {
+        this(title,type,city,locality,rent,description,latitude,longitude,phone,consent,address,pinCode,false);
+    }
+
+    @AssertTrue(message = "Choose a room map pin before enabling location sharing")
+    public boolean isSharedLocationValid() { return !locationShared || (latitude != null && longitude != null); }
 
     @AssertTrue(message = "Latitude and longitude must be supplied together")
     public boolean isCoordinatePairValid() {

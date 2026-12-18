@@ -16,3 +16,10 @@ Provider references:
 - [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
 
 Checks cover address search validation/cache/shared throttling, coordinate persistence/removal/reapproval in real MySQL, choosing a remote pin without GPS, editing without a pin, map rendering and distance from the viewer's location. Browser tests intercept tile/geocoder requests to avoid sending test traffic to the public services. Existing public, owner, moderation and responsive checks remain in place.
+
+
+## Explicit map-sharing consent (V12)
+
+Map pins and distance are private by default, including legacy rooms and requests that omit locationShared. GPS/address lookup and choosing a private draft pin do not opt the owner in. The owner must check Share this room map pin publicly and save. Clearing the pin clears consent. The authenticated edit endpoint retains private coordinates for the owner, but public detail, search, saved-room and poster response objects redact coordinates and distance unless location_shared is true. The distance SQL also masks private pins before radius filtering or ordering, preventing location inference through search. The UI additionally rejects absent/false consent even if a stale response includes coordinates. No city/locality-derived map fallback is used.
+
+V12 adds a default-false flag without deleting the owner’s saved pin; existing rooms require a fresh explicit opt-in before displaying their map. Sharing requires a complete valid coordinate pair. MapConsentDatabaseTest covers opt-in, revocation, saved/public DTO redaction and radius membership; browser checks cover legacy responses and the owner control.

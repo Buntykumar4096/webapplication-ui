@@ -22,7 +22,7 @@ class PropertySearchDatabaseTest {
     @Autowired AuthRepository users;
     @Autowired NamedParameterJdbcTemplate jdbc;
     long room(long owner,String city,String locality,String address,String lat,String lon,String status) {
-        long id=properties.create(owner,new PropertyCreateRequest("Search fixture","1 RK",city,locality,300000L,"",lat==null?null:new BigDecimal(lat),lon==null?null:new BigDecimal(lon),null,false,address,null));
+        long id=properties.create(owner,new PropertyCreateRequest("Search fixture","1 RK",city,locality,300000L,"",lat==null?null:new BigDecimal(lat),lon==null?null:new BigDecimal(lon),null,false,address,null,lat!=null));
         jdbc.update("UPDATE properties SET moderation_status=:status WHERE property_id=:id",Map.of("id",id,"status",status));return id;
     }
     List<PropertyResponse> search(String query,Double lat,Double lon,double radius,int page,int size) {
