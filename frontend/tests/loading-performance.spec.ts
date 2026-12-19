@@ -134,6 +134,12 @@ test("login counter advances and uses the returned profile without another reque
     .toBeGreaterThan(1)
   expect(Number(await progress.getAttribute("aria-valuenow"))).toBeLessThan(100)
   await expect(progress).toContainText("estimated")
+  const box = await progress.boundingBox()
+  expect(box).not.toBeNull()
+  expect(Math.abs(box!.x + box!.width / 2 - 375 / 2)).toBeLessThan(2)
+  expect(Math.abs(box!.y + box!.height / 2 - 812 / 2)).toBeLessThan(2)
+  await expect(progress.locator("svg line")).toHaveCount(68)
+
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth

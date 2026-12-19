@@ -1,7 +1,6 @@
 "use client"
 import { Suspense, useEffect, useSyncExternalStore } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
-import { House } from "lucide-react"
 import { useT } from "@/components/shared/app-preferences"
 import {
   beginProgress,
@@ -75,15 +74,9 @@ export function LoadingProgress() {
       </Suspense>
       {progress.visible && (
         <div
-          className="pointer-events-none fixed inset-x-0 top-0 z-[90]"
+          className="pointer-events-none fixed inset-0 z-[90] grid place-items-center bg-black/20 p-4"
           data-testid="loading-progress"
         >
-          <div className="h-1 overflow-hidden bg-primary/10" aria-hidden="true">
-            <div
-              className="h-full bg-primary transition-[width] duration-300 ease-out motion-reduce:transition-none"
-              style={{ width: progress.value + "%" }}
-            />
-          </div>
           <div
             role="progressbar"
             aria-label={t("Loading progress")}
@@ -95,35 +88,69 @@ export function LoadingProgress() {
                 ? "100%"
                 : progress.value + "% " + t("estimated")
             }
-            className="mx-3 mt-3 ml-auto flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-3 rounded-2xl border border-primary/20 bg-card/95 px-4 py-3 text-foreground shadow-soft backdrop-blur-sm sm:mr-6"
+            className="flex w-64 max-w-full flex-col items-center rounded-3xl border border-emerald-300/20 bg-[#03100e]/95 px-5 py-6 text-center text-[#62edd0] shadow-2xl sm:w-72"
           >
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-              <House
-                className="size-5 motion-safe:animate-pulse"
+            <div className="relative size-48 sm:size-52">
+              <svg
+                viewBox="0 0 200 200"
+                className="size-full"
                 aria-hidden="true"
-              />
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold">{t(progress.label)}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {t(
-                  progress.slow
-                    ? "Taking a little longer. Please wait…"
-                    : "Please wait a moment"
+              >
+                {Array.from({ length: 60 }, (_, index) => (
+                  <line
+                    key={index}
+                    x1="100"
+                    y1="10"
+                    x2="100"
+                    y2="29"
+                    transform={`rotate(${index * 6} 100 100)`}
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    opacity={
+                      index < Math.ceil(progress.value * 0.6) ? 0.85 : 0.15
+                    }
+                  />
+                ))}
+                {progress.value < 100 && (
+                  <g className="origin-center motion-safe:animate-[spin_2.4s_linear_infinite]">
+                    {Array.from({ length: 8 }, (_, index) => (
+                      <line
+                        key={index}
+                        x1="100"
+                        y1="10"
+                        x2="100"
+                        y2="29"
+                        transform={`rotate(${index * 6} 100 100)`}
+                        stroke="currentColor"
+                        strokeWidth="4"
+                        opacity={(index + 1) / 8}
+                      />
+                    ))}
+                  </g>
                 )}
-              </p>
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+                <span className="text-xs font-bold tracking-[0.28em] uppercase">
+                  {t("Loading")}
+                </span>
+                <span className="font-mono text-2xl font-bold tabular-nums">
+                  {progress.value}%
+                </span>
+                {progress.value !== 100 && (
+                  <span className="text-[10px] text-emerald-100/60">
+                    {t("estimated")}
+                  </span>
+                )}
+              </div>
             </div>
-            <div className="shrink-0 text-right">
-              <p className="text-xl font-bold text-primary tabular-nums">
-                {progress.value}
-                <span className="text-sm">%</span>
+            <p className="mt-3 text-sm font-medium text-emerald-50">
+              {t(progress.label)}
+            </p>
+            {progress.slow && (
+              <p className="mt-2 text-xs text-emerald-100/70">
+                {t("Taking a little longer. Please wait\u2026")}
               </p>
-              {progress.value !== 100 && (
-                <p className="text-[10px] text-muted-foreground">
-                  {t("estimated")}
-                </p>
-              )}
-            </div>
+            )}
           </div>
         </div>
       )}
