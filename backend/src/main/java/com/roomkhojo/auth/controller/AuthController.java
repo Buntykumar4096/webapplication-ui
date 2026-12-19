@@ -30,20 +30,24 @@ public class AuthController {
 
     private final AuthService service;
     private final boolean secure;
+    private final com.roomkhojo.auth.service.IdentityService identity;
+    private final com.roomkhojo.auth.service.AuthLimits limits;
 
-    public AuthController(AuthService service, @Value("${app.cookie-secure}") boolean secure) {
+    public AuthController(AuthService service, com.roomkhojo.auth.service.IdentityService identity, com.roomkhojo.auth.service.AuthLimits limits, @Value("${app.cookie-secure}") boolean secure) {
         this.service = service;
+        this.identity = identity; this.limits=limits;
         this.secure = secure;
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public RegisterResponse register(@Valid @RequestBody RegisterRequest request) {
-        return service.register(request);
+    public java.util.Map<String,Object> register(@Valid @RequestBody RegisterRequest request,HttpServletRequest http) {
+        return identity.register(request.name(),request.email(),request.password(),request.mobile(),http.getRemoteAddr());
     }
 
     @PostMapping("/login")
-    public AuthenticationTokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
+    public AuthenticationTokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletResponse response,HttpServletRequest http) {
+        limits.check("password-ip:"+http.getRemoteAddr(),60,900);limits.check("password-email:"+com.roomkhojo.auth.service.IdentityService.email(request.email()),10,900);
         return sessionResponse(service.login(request), response);
     }
 

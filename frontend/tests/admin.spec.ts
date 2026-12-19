@@ -1,4 +1,5 @@
-﻿import { test, expect } from "@playwright/test"
+import { registerVerified } from "./helpers/verified-signup"
+import { test, expect } from "@playwright/test"
 import { readFileSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 import path from "node:path"
@@ -63,11 +64,11 @@ test.describe("real database admin browser flow", () => {
     "Requires the local MySQL/API integration environment"
   )
   test.beforeAll(async ({ request }) => {
-    const response = await request.post("/api/v1/auth/register", {
-      headers: { "X-Requested-With": "RoomKhojo" },
-      data: { name: "Admin browser verification", email, password },
+    await registerVerified(request, {
+      name: "Admin browser verification",
+      email,
+      password,
     })
-    expect(response.status()).toBe(201)
     mysql(
       `INSERT INTO user_roles(user_id,role_id) SELECT u.user_id,r.role_id FROM users u JOIN roles r ON r.role_code='SUPER_ADMIN' WHERE u.email='${email}'; INSERT INTO admin_security(user_id) SELECT user_id FROM users WHERE email='${email}';`
     )

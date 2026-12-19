@@ -4,7 +4,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @org.springframework.scheduling.annotation.EnableScheduling
-@SpringBootApplication
+@SpringBootApplication(exclude=org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration.class)
 public class RoomKhojoApplication {
     public static void main(String[] args) {
         var context=SpringApplication.run(RoomKhojoApplication.class, args);

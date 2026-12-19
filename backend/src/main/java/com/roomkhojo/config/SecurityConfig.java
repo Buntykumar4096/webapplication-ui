@@ -38,6 +38,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/properties/*/qr-visit").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/locations/reverse").permitAll()
                         .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh",
+                                "/api/v1/auth/options", "/api/v1/auth/forgot-password", "/api/v1/auth/verify-otp", "/api/v1/auth/reset-password", "/api/v1/auth/google", "/api/v1/auth/google/challenge",
                                 "/api/v1/auth/logout", "/api/v1/auth/suspension", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                         .permitAll().anyRequest().authenticated())
                 .addFilterBefore(new ApiRequestHeaderFilter(), UsernamePasswordAuthenticationFilter.class)

@@ -41,7 +41,7 @@ public class AuthRepository {
     }
 
     public boolean isActive(long id) {
-        return jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE user_id = :id AND status = 'ACTIVE' AND is_active = TRUE",
+        return jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE user_id = :id AND status = 'ACTIVE' AND is_active = TRUE AND registration_pending = FALSE",
                 Map.of("id", id), Integer.class) == 1;
     }
 
@@ -70,7 +70,7 @@ public class AuthRepository {
         return jdbc.queryForList("""
                 SELECT r.user_id FROM refresh_tokens r JOIN users u ON u.user_id = r.user_id
                 WHERE r.token_hash = :hash AND r.expires_at > CURRENT_TIMESTAMP
-                  AND u.status = 'ACTIVE' AND u.is_active = TRUE FOR UPDATE
+                  AND u.status = 'ACTIVE' AND u.is_active = TRUE AND u.registration_pending = FALSE FOR UPDATE
                 """, Map.of("hash", hash), Long.class).stream().findFirst();
     }
 
@@ -91,6 +91,13 @@ public class AuthRepository {
                 """, Map.of("id", userId));
     }
 
+    public long sessionVersion(long id){return jdbc.queryForObject("SELECT session_version FROM users WHERE user_id=:id",Map.of("id",id),Long.class);}
+    public boolean pending(long id){return Boolean.TRUE.equals(jdbc.queryForObject("SELECT registration_pending FROM users WHERE user_id=:id",Map.of("id",id),Boolean.class));}
+    public com.roomkhojo.auth.dto.response.AuthenticatedUserResponse profile(UserRow user){
+      var row=jdbc.queryForMap("SELECT email_verified_at,mobile_no,mobile_verified_at,password_login,google_subject FROM users WHERE user_id=:id",Map.of("id",user.id()));
+      String mobile=(String)row.get("mobile_no");boolean passwordLogin=Boolean.TRUE.equals(row.get("password_login"));
+      return new com.roomkhojo.auth.dto.response.AuthenticatedUserResponse(user.id(),user.name(),user.email(),findRoles(user.id()),row.get("email_verified_at")!=null,mobile,row.get("mobile_verified_at")!=null,passwordLogin,row.get("google_subject")!=null,passwordLogin||(mobile!=null&&!mobile.isBlank()));
+    }
     public record UserRow(long id, String name, String email, String passwordHash, String status) {
     }
 }

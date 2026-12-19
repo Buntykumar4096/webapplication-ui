@@ -1,3 +1,4 @@
+import { registerVerified } from "./helpers/verified-signup"
 import { test, expect, type Page } from "@playwright/test"
 import { readFileSync } from "node:fs"
 import { execFileSync } from "node:child_process"
@@ -49,11 +50,7 @@ test.describe("real communications integration", () => {
       [owner, "Realtime owner"],
       [seeker, "Realtime seeker"],
     ]) {
-      const r = await request.post("/api/v1/auth/register", {
-        headers: { "X-Requested-With": "RoomKhojo" },
-        data: { name, email, password },
-      })
-      expect(r.status()).toBe(201)
+      await registerVerified(request, { name, email, password })
     }
     room = Number(
       mysql(
@@ -193,14 +190,18 @@ test.describe("real communications integration", () => {
         .fill("Can we agree on 2500 per month?")
       await page.getByRole("button", { name: "Send", exact: true }).click()
       await expect(
-        ownerPage.getByLabel("Conversation messages").getByText("Can we agree on 2500 per month?", { exact: true })
+        ownerPage
+          .getByLabel("Conversation messages")
+          .getByText("Can we agree on 2500 per month?", { exact: true })
       ).toBeVisible()
       await ownerPage
         .getByLabel("Message", { exact: true })
         .fill("Yes, we can discuss that rent.")
       await ownerPage.getByRole("button", { name: "Send", exact: true }).click()
       await expect(
-        page.getByLabel("Conversation messages").getByText("Yes, we can discuss that rent.", { exact: true })
+        page
+          .getByLabel("Conversation messages")
+          .getByText("Yes, we can discuss that rent.", { exact: true })
       ).toBeVisible()
       expect(
         mysql(

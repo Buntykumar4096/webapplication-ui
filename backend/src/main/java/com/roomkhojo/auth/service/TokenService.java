@@ -28,8 +28,11 @@ public class TokenService {
     }
 
     public String accessToken(long userId) {
+        return accessToken(userId,0);
+    }
+    public String accessToken(long userId,long version) {
         Instant now = Instant.now();
-        return Jwts.builder().subject(Long.toString(userId)).issuedAt(Date.from(now))
+        return Jwts.builder().subject(Long.toString(userId)).claim("sv",version).issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(900))).signWith(key).compact();
     }
 
@@ -39,6 +42,7 @@ public class TokenService {
         return Long.parseLong(claims.getSubject());
     }
 
+    public long accessVersion(String token){var claims=Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();Number version=claims.get("sv",Number.class);return version==null?0:version.longValue();}
     public String adminTicket(long id,long version,String enrollment) {
         Instant now=Instant.now();
         return Jwts.builder().subject(Long.toString(id)).claim("purpose","admin-mfa").claim("version",version).claim("enroll",enrollment)

@@ -1,0 +1,18 @@
+package com.roomkhojo.auth.service;
+import java.net.*;import java.io.*;import java.nio.charset.StandardCharsets;import java.util.concurrent.*;
+import org.junit.jupiter.api.Test;import org.springframework.beans.factory.ObjectProvider;import org.springframework.mail.javamail.*;import org.springframework.web.server.ResponseStatusException;
+import static org.junit.jupiter.api.Assertions.*;import static org.mockito.Mockito.*;
+class AuthMailServiceTest {
+ @Test void deliversBrandedOtpOverRealLocalSmtpWithoutExternalServices()throws Exception{
+  try(var server=new ServerSocket(0,1,InetAddress.getByName("127.0.0.1"))){
+   var received=new CompletableFuture<String>();Thread smtp=new Thread(()->{try(var socket=server.accept();var in=new BufferedReader(new InputStreamReader(socket.getInputStream(),StandardCharsets.UTF_8));var out=new PrintWriter(socket.getOutputStream(),true,StandardCharsets.UTF_8)){
+    out.print("220 localhost test SMTP\r\n");out.flush();String line;while((line=in.readLine())!=null){if(line.startsWith("EHLO")||line.startsWith("HELO")){out.print("250 localhost\r\n");}else if(line.equals("DATA")){out.print("354 End with dot\r\n");out.flush();var data=new StringBuilder();while((line=in.readLine())!=null&&!line.equals("."))data.append(line).append("\r\n");received.complete(data.toString());out.print("250 Accepted\r\n");}else if(line.equals("QUIT")){out.print("221 Bye\r\n");out.flush();break;}else out.print("250 OK\r\n");out.flush();}
+   }catch(Exception ex){received.completeExceptionally(ex);}});smtp.setDaemon(true);smtp.start();
+   var sender=new JavaMailSenderImpl();sender.setHost("127.0.0.1");sender.setPort(server.getLocalPort());sender.getJavaMailProperties().setProperty("mail.smtp.timeout","5000");sender.getJavaMailProperties().setProperty("mail.smtp.connectiontimeout","5000");
+   ObjectProvider<JavaMailSender> provider=mock(ObjectProvider.class);when(provider.getIfAvailable()).thenReturn(sender);when(provider.getObject()).thenReturn(sender);
+   var service=new AuthMailService(provider,"Kamrawala <sender@example.invalid>",true,mock(AuthLimits.class),280,"smtp","",new com.fasterxml.jackson.databind.ObjectMapper());service.otp("recipient@example.invalid","REGISTER","012345");
+   String raw=received.get(5,TimeUnit.SECONDS);var message=new jakarta.mail.internet.MimeMessage(jakarta.mail.Session.getInstance(new java.util.Properties()),new ByteArrayInputStream(raw.getBytes(StandardCharsets.UTF_8)));assertEquals("Verify your Kamrawala email",message.getSubject());assertEquals("recipient@example.invalid",((jakarta.mail.internet.InternetAddress)message.getAllRecipients()[0]).getAddress());assertTrue(raw.contains("012345"));assertTrue(raw.contains("Kamrawala"));assertTrue(raw.contains("5 minutes"));smtp.join(1000);
+  }
+ }
+ @Test void unavailableConfigurationAndQuotaDoNotExposeProviderDetails(){ObjectProvider<JavaMailSender> provider=mock(ObjectProvider.class);var disabled=new AuthMailService(provider,"",false,mock(AuthLimits.class),280,"smtp","",new com.fasterxml.jackson.databind.ObjectMapper());assertEquals(503,assertThrows(ResponseStatusException.class,disabled::available).getStatusCode().value());var limits=mock(AuthLimits.class);doThrow(new ResponseStatusException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS,"quota")).when(limits).check(anyString(),anyInt(),anyInt());var service=new AuthMailService(provider,"sender@example.invalid",true,limits,280,"brevo-api","test-key",new com.fasterxml.jackson.databind.ObjectMapper());assertThrows(ResponseStatusException.class,()->service.otp("recipient@example.invalid","RESET","012345"));}
+}

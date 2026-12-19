@@ -1,3 +1,4 @@
+import { verificationCode } from "./helpers/verified-signup"
 import { test, expect, type Page } from "@playwright/test"
 import { execFileSync } from "node:child_process"
 import { readFileSync, readdirSync, unlinkSync } from "node:fs"
@@ -61,9 +62,12 @@ async function signUp(page: Page, name: string, email: string) {
     .first()
     .click()
   await page.getByLabel("Full name").fill(name)
+  await page.getByLabel("Mobile number", { exact: true }).fill("9876543210")
   await page.getByLabel("Email address").fill(email)
   await page.getByLabel("Password", { exact: true }).fill(password)
   await page.getByRole("button", { name: "Create account" }).click()
+  await page.getByLabel("Verification code").fill(await verificationCode(email))
+  await page.getByRole("button", { name: "Verify code", exact: true }).click()
   await expect(page).toHaveURL("http://127.0.0.1:3100/")
   await expect(page.getByRole("link", { name: /^My profile:/ })).toBeVisible()
 }
@@ -177,11 +181,20 @@ test("owner and tenant workflows survive the frontend migration", async ({
     .getByRole("button", { name: "Sign up", exact: true })
     .first()
     .click()
+  mysql(
+    "UPDATE auth_rate_limits SET window_start=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 61 SECOND) WHERE bucket_hash=SHA2('auth-limit:otp-cooldown:register:" +
+      ownerEmail +
+      "',256)"
+  )
   await page.getByLabel("Full name").fill("Existing Owner")
+  await page.getByLabel("Mobile number", { exact: true }).fill("9876543210")
   await page.getByLabel("Email address").fill(ownerEmail)
   await page.getByLabel("Password", { exact: true }).fill(password)
   await page.getByRole("button", { name: "Create account" }).click()
-  await expect(page.getByText(/already registered/i)).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: "Verify your email", exact: true })
+  ).toBeVisible()
+  await expect(page.getByRole("link", { name: /My profile:/ })).toHaveCount(0)
 
   await signUp(page, "Test Tenant", tenantEmail)
   await page.getByLabel("City or locality").fill("E2E Patna")

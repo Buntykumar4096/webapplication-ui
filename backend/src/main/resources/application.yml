@@ -1,4 +1,19 @@
 spring:
+  mail:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      "[mail.smtp.auth]": ${SMTP_AUTH:true}
+      "[mail.smtp.starttls.enable]": ${SMTP_STARTTLS:true}
+      "[mail.smtp.starttls.required]": ${SMTP_STARTTLS:true}
+      "[mail.smtp.ssl.checkserveridentity]": true
+      "[mail.debug]": false
+      "[mail.smtp.ssl.enable]": ${SMTP_SSL:false}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
   datasource:
     url: ${DATABASE_URL:jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:roomkhojo}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true}
     username: ${MYSQL_USER:roomkhojo}
@@ -19,6 +34,15 @@ server:
   error:
     include-message: never
 app:
+  auth:
+    otp-secret: ${AUTH_OTP_SECRET:${JWT_SECRET}}
+    mail-transport: ${AUTH_MAIL_TRANSPORT:smtp}
+    brevo-api-key: ${BREVO_API_KEY:}
+    mail-check-on-start: ${AUTH_MAIL_CHECK_ON_START:false}
+    mail-from: ${AUTH_MAIL_FROM:}
+    mail-enabled: ${AUTH_MAIL_ENABLED:false}
+    mail-daily-limit: ${AUTH_MAIL_DAILY_LIMIT:280}
+    google-client-id: ${GOOGLE_CLIENT_ID:}
   jwt-secret: ${JWT_SECRET}
   cookie-secure: ${COOKIE_SECURE:true}
   allowed-origin: ${APP_ORIGIN:http://localhost:3001}
@@ -30,3 +54,8 @@ app:
     cloud-name: ${CLOUDINARY_CLOUD_NAME:}
     api-key: ${CLOUDINARY_API_KEY:}
     api-secret: ${CLOUDINARY_API_SECRET:}
+
+logging:
+  level:
+    org.springframework.web.servlet.mvc.method.annotation: INFO
+    org.apache.tomcat.util.http.parser.Cookie: WARN

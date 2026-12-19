@@ -23,6 +23,9 @@ import { ApiError } from "@/lib/api"
 import { adminApi } from "@/lib/admin/admin-api"
 import { login, signup, currentUser } from "@/lib/auth/auth-api"
 
+import { OtpPanel } from "./otp-panel"
+import { authDestination } from "@/lib/auth/redirect"
+import { GoogleSignIn } from "./google-sign-in"
 export default function AccountForm() {
   const t = useT()
 
@@ -33,6 +36,8 @@ export default function AccountForm() {
   )
   const [showPassword, setShowPassword] = useState(false)
   const [register, setRegister] = useState(false)
+  const [challenge, setChallenge] = useState("")
+  const [mobile, setMobile] = useState("")
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -63,8 +68,12 @@ export default function AccountForm() {
     }
     setBusy(true)
     try {
-      if (register) await signup(name, email, password)
-      else {
+      if (register) {
+        const result = await signup(name, email, password, mobile)
+        setChallenge(result.challenge)
+        setBusy(false)
+        return
+      } else {
         await login(email, password)
         const user = await currentUser()
         if (
@@ -85,16 +94,7 @@ export default function AccountForm() {
           ? t("Account created. You are now signed in.")
           : t("Signed in successfully.")
       )
-      const returnTo = new URLSearchParams(window.location.search).get(
-        "returnTo"
-      )
-      router.replace(
-        returnTo &&
-          (/^\/feedback(?:\?|$)/.test(returnTo) ||
-            /^\/rooms\/[1-9]\d*(?:\?[^#]*)?$/.test(returnTo))
-          ? returnTo
-          : "/"
-      )
+      router.replace(authDestination(window.location.search))
     } catch (error) {
       setSuspended(
         error instanceof ApiError &&
@@ -114,6 +114,40 @@ export default function AccountForm() {
     setSuspended(false)
     setError("")
   }
+  if (challenge)
+    return (
+      <main className="min-h-screen">
+        <WorkspaceHeader />
+        <Card className="mx-4 my-8 max-w-md p-6 sm:mx-auto">
+          <h1 className="text-2xl font-bold">{t("Verify your email")}</h1>
+          <OtpPanel
+            email={email.trim()}
+            challenge={challenge}
+            purpose="REGISTER"
+            onVerified={async () => {
+              await login(email, password)
+              setPassword("")
+              notify(t("Email verified. You are now signed in."))
+              router.replace(authDestination(window.location.search))
+            }}
+            onResend={async () => {
+              const result = await signup(name, email, password, mobile)
+              setChallenge(result.challenge)
+            }}
+          />
+          <Button
+            className="mt-4"
+            variant="link"
+            onClick={() => {
+              setChallenge("")
+              setPassword("")
+            }}
+          >
+            {t("Back to login")}
+          </Button>
+        </Card>
+      </main>
+    )
   if (adminChallenge) return <AdminLogin initialChallenge={adminChallenge} />
   return (
     <main className="min-h-screen">
@@ -160,6 +194,17 @@ export default function AccountForm() {
           <h2 className="text-2xl font-bold tracking-tight">
             {register ? t("Create your account") : t("Welcome back")}
           </h2>
+          <GoogleSignIn
+            onSuccess={(user) => {
+              notify(t("Signed in successfully."))
+              router.replace(
+                authDestination(
+                  window.location.search,
+                  user.profileComplete !== false
+                )
+              )
+            }}
+          />
           <form onSubmit={submit} className="mt-6 grid gap-5">
             {register && (
               <Field id="account-name" label={t("Full name")}>
@@ -171,6 +216,22 @@ export default function AccountForm() {
                   autoComplete="name"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
+                  disabled={busy}
+                />
+              </Field>
+            )}
+            {register && (
+              <Field id="account-mobile" label={t("Mobile number")}>
+                <Input
+                  id="account-mobile"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  pattern="[0-9]{10}"
+                  maxLength={10}
+                  required
+                  value={mobile}
+                  onChange={(e) => setMobile(e.target.value.replace(/\D/g, ""))}
                   disabled={busy}
                 />
               </Field>
@@ -222,6 +283,14 @@ export default function AccountForm() {
                 </Button>
               </div>
             </Field>
+            {!register && (
+              <Link
+                href="/forgot-password"
+                className="text-right text-sm font-semibold text-primary underline"
+              >
+                {t("Forgot password?")}
+              </Link>
+            )}
             {error && <Alert>{error}</Alert>}
             {!register && suspended && (
               <Link

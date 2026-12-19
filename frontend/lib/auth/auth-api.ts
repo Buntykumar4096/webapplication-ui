@@ -20,13 +20,27 @@ export async function login(email: string, password: string) {
   if (!data.user) void loadAccount().catch(() => {})
   window.dispatchEvent(new Event("kamrawala-auth-changed"))
 }
-export async function signup(name: string, email: string, password: string) {
-  await api("/auth/register", {
+export async function signup(
+  name: string,
+  email: string,
+  password: string,
+  mobile: string
+) {
+  const response = await api("/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: name.trim(), email: email.trim(), password }),
+    body: JSON.stringify({
+      name: name.trim(),
+      email: email.trim(),
+      password,
+      mobile,
+    }),
   })
-  await login(email, password)
+  return response.json() as Promise<{
+    challenge: string
+    email: string
+    verificationRequired: boolean
+  }>
 }
 export const currentUser = loadAccount
 export async function logout() {

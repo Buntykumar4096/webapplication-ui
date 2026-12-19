@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dialog"
 import { logout } from "@/lib/auth/auth-api"
 import { GeneratePosterButton } from "@/components/features/posters/generate-poster"
+import { AccountSecurity } from "@/components/features/auth/account-security"
 import type { Room } from "@/types"
 
 export default function OwnerProfile() {
@@ -160,6 +161,7 @@ export default function OwnerProfile() {
               <div className="mb-5 flex flex-wrap gap-4 text-sm font-semibold text-primary">
                 <Link href="/feedback">{t("My feedback & complaints")}</Link>
               </div>
+              <AccountSecurity />
               <PageHeader
                 title={t("My rooms")}
                 actions={

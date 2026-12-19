@@ -46,7 +46,7 @@ class AuthServiceTest {
         when(repository.lockRefreshUser("previous-hash")).thenReturn(Optional.of(12L));
         when(tokens.newRefreshToken()).thenReturn("replacement");
         when(tokens.hash("replacement")).thenReturn("replacement-hash");
-        when(tokens.accessToken(12L)).thenReturn("access");
+        when(tokens.accessToken(12L,0L)).thenReturn("access");
 
         AuthService.SessionTokens session = service.refresh("previous");
 
@@ -86,10 +86,10 @@ class AuthServiceTest {
         when(repository.findByEmail("owner@example.invalid")).thenReturn(Optional.of(
                 new UserRow(12L, "Owner", "owner@example.invalid", "private-password-hash", "ACTIVE")));
         when(passwords.matches("test-password", "private-password-hash")).thenReturn(true);
-        when(repository.findRoles(12L)).thenReturn(java.util.List.of("TENANT"));
+        when(repository.profile(any())).thenReturn(new com.roomkhojo.auth.dto.response.AuthenticatedUserResponse(12L,"Owner","owner@example.invalid",java.util.List.of("TENANT")));
         when(tokens.newRefreshToken()).thenReturn("private-refresh-token");
         when(tokens.hash("private-refresh-token")).thenReturn("hash");
-        when(tokens.accessToken(12L)).thenReturn("access");
+        when(tokens.accessToken(12L,0L)).thenReturn("access");
         var session = service.login(new LoginRequest("Owner@Example.invalid", "test-password"));
         assertEquals("Owner", session.user().name());
         assertEquals(java.util.List.of("TENANT"), session.user().roles());

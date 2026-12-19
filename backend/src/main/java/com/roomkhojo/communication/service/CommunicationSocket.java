@@ -26,5 +26,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
   throw new IllegalArgumentException();
  }catch(Exception ex){close(s);}}
  @EventListener public void event(CommunicationService.Event event){for(var entry:users.entrySet())if(entry.getValue()==event.user()){var connection=sockets.get(entry.getKey());if(connection!=null)send(connection.socket(),event.data());}}
+ @org.springframework.transaction.event.TransactionalEventListener public void revoked(com.roomkhojo.auth.service.IdentityService.SessionsRevoked event){for(var entry:users.entrySet())if(entry.getValue()==event.userId()){var c=sockets.get(entry.getKey());if(c!=null)close(c.socket());}}
  @Scheduled(fixedDelay=10000) public void sweep(){long now=System.currentTimeMillis();for(var c:sockets.values()){Long user=users.get(c.socket().getId());try{if(user==null){if(now-c.opened()>5000)close(c.socket());}else{service.active(user);if(now-c.opened()>1800000)close(c.socket());}}catch(Exception ex){close(c.socket());}}}
 }

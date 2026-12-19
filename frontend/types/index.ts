@@ -1,4 +1,15 @@
-export type User = { id: number; name: string; email: string; roles: string[] }
+export type User = {
+  id: number
+  name: string
+  email: string
+  roles: string[]
+  emailVerified?: boolean
+  mobile?: string | null
+  mobileVerified?: boolean
+  passwordLogin?: boolean
+  googleLinked?: boolean
+  profileComplete?: boolean
+}
 
 export type Room = {
   badges?: string[]

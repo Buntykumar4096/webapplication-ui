@@ -34,7 +34,7 @@ public class TokenFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
             try {
                 long userId = tokens.verifyAccessToken(header.substring(7));
-                if (repository.isActive(userId)) {
+                if (repository.isActive(userId) && repository.sessionVersion(userId) == tokens.accessVersion(header.substring(7))) {
                     SecurityContextHolder.getContext().setAuthentication(
                             new UsernamePasswordAuthenticationToken(Long.toString(userId), null, List.of()));
                 }

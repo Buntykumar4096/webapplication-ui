@@ -14,6 +14,7 @@ public class ApiRequestHeaderFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        if(request.getRequestURI().startsWith("/api/v1/auth/"))response.setHeader("Cache-Control","no-store");
         if (!"GET".equals(request.getMethod()) && request.getRequestURI().startsWith("/api/")
                 && !"RoomKhojo".equals(request.getHeader("X-Requested-With"))) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
