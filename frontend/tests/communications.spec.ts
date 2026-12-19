@@ -8,7 +8,6 @@ const root = path.resolve(import.meta.dirname, "../.."),
   owner = "comm-e2e-" + suffix + "-owner@example.invalid",
   seeker = "comm-e2e-" + suffix + "-seeker@example.invalid",
   password = randomUUID()
-const moveIn=new Date(Date.now()+7*86400000).toISOString().slice(0,10)
 let room = 0
 function mysql(sql: string) {
   const env = Object.fromEntries(
@@ -124,7 +123,7 @@ test.describe("real communications integration", () => {
       )
     ).toBe("0")
   })
-  test("owner/seeker chat over actual WebSocket, seen receipt and accepted offer", async ({
+  test("owner/seeker chat over actual WebSocket, seen receipt and rent discussion in messages", async ({
     page,
     browser,
   }) => {
@@ -132,12 +131,23 @@ test.describe("real communications integration", () => {
         baseURL: "http://127.0.0.1:3100",
       }),
       ownerPage = await context.newPage()
-    const serverErrors:string[]=[]
-    for(const client of [page,ownerPage])client.on("response",response=>{if(response.url().includes("/api/v1/communications/")&&response.status()>=500)serverErrors.push(response.status()+" "+new URL(response.url()).pathname)})
+    const serverErrors: string[] = []
+    for (const client of [page, ownerPage])
+      client.on("response", (response) => {
+        if (
+          response.url().includes("/api/v1/communications/") &&
+          response.status() >= 500
+        )
+          serverErrors.push(
+            response.status() + " " + new URL(response.url()).pathname
+          )
+      })
     try {
       await login(page, seeker)
       await page.goto("/rooms/" + room)
-      await page.getByRole("button", { name: "Message owner", exact: true }).click()
+      await page
+        .getByRole("button", { name: "Message owner", exact: true })
+        .click()
       await expect(page).toHaveURL(/messages\?conversation=/)
       await expect(
         page.getByRole("status").filter({ hasText: "Connected" })
@@ -175,27 +185,29 @@ test.describe("real communications integration", () => {
           .getByLabel("Conversation messages")
           .getByText("Yes, it is available.", { exact: true })
       ).toBeVisible()
-      await page
-        .getByRole("button", { name: "Negotiate rent", exact: true })
-        .click()
-      await page.getByLabel("Monthly rent (₹)").fill("2500")
-      await page.getByLabel("Expected move-in date").fill(moveIn)
-      await page.getByRole("button", { name: "Submit offer" }).click()
       await expect(
-        ownerPage.getByText("Rent offer: ₹2,500.00 / month", { exact: true })
+        page.getByRole("button", { name: "Negotiate rent" })
+      ).toHaveCount(0)
+      await page
+        .getByLabel("Message", { exact: true })
+        .fill("Can we agree on 2500 per month?")
+      await page.getByRole("button", { name: "Send", exact: true }).click()
+      await expect(
+        ownerPage.getByLabel("Conversation messages").getByText("Can we agree on 2500 per month?", { exact: true })
       ).toBeVisible()
       await ownerPage
-        .getByRole("button", { name: "ACCEPT", exact: true })
-        .click()
-      await expect(page.getByText("ACCEPTED", { exact: true })).toBeVisible()
+        .getByLabel("Message", { exact: true })
+        .fill("Yes, we can discuss that rent.")
+      await ownerPage.getByRole("button", { name: "Send", exact: true }).click()
+      await expect(
+        page.getByLabel("Conversation messages").getByText("Yes, we can discuss that rent.", { exact: true })
+      ).toBeVisible()
       expect(
         mysql(
-          "SELECT monthly_rent_paise FROM properties WHERE property_id=" + room
+          "SELECT COUNT(*) FROM rent_offers o JOIN conversations c ON c.conversation_id=o.conversation_id WHERE c.property_id=" +
+            room
         )
-      ).toBe("300000")
-      expect(
-        mysql("SELECT status FROM properties WHERE property_id=" + room)
-      ).toBe("PUBLISHED")
+      ).toBe("0")
       await page.setViewportSize({ width: 375, height: 812 })
       expect(
         await page.evaluate(
@@ -207,13 +219,10 @@ test.describe("real communications integration", () => {
         page.getByRole("heading", { name: /Notifications/ })
       ).toBeVisible()
       await expect(
-        page.getByText("Offer accepted", { exact: false })
-      ).toBeVisible()
+        page.getByText("Rent offer alerts", { exact: true })
+      ).toHaveCount(0)
       await page.goto("/negotiations")
-      await page
-        .getByRole("combobox", { name: "Offer status" })
-        .selectOption("ACCEPTED")
-      await expect(page.getByText(new RegExp(moveIn+".*ACCEPTED"))).toBeVisible()
+      await expect(page).toHaveURL(/messages$/)
       expect(serverErrors).toEqual([])
     } finally {
       await context.close()

@@ -1,48 +1,42 @@
 "use client"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { MessageCircle, IndianRupee } from "lucide-react"
+import { MessageCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useT } from "@/components/shared/app-preferences"
 import { comm } from "@/lib/communications"
 export function ChatOwner({
   roomId,
   loggedIn,
-  negotiable,
   available = true,
   intent,
 }: {
   roomId: number
   loggedIn: boolean
-  negotiable: boolean
   available?: boolean
   intent?: string | null
 }) {
   const router = useRouter(),
     t = useT(),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
     resumed = useRef(false)
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(false)
   const start = useCallback(
-    async (offer = false, replace = false) => {
+    async (replace = false) => {
       if (!loggedIn) {
         router.push(
           "/account?returnTo=" +
-            encodeURIComponent(
-              "/rooms/" +
-                roomId +
-                "?intent=" +
-                (offer ? "negotiate" : "message")
-            )
+            encodeURIComponent("/rooms/" + roomId + "?intent=message")
         )
         return
       }
       setBusy(true)
       setError("")
       try {
-        const c = await comm<{ id: number }>("/conversations", { roomId })
-        const href =
-          "/messages?conversation=" + c.id + (offer ? "&offer=1" : "")
+        const conversation = await comm<{ id: number }>("/conversations", {
+          roomId,
+        })
+        const href = "/messages?conversation=" + conversation.id
         if (replace) router.replace(href)
         else router.push(href)
       } catch (e) {
@@ -54,16 +48,20 @@ export function ChatOwner({
     [loggedIn, roomId, router]
   )
   useEffect(() => {
-    if (!loggedIn || !available || resumed.current || !intent) return
-    if (intent !== "message" && intent !== "negotiate") return
-    if (intent === "negotiate" && !negotiable) return
+    if (
+      !loggedIn ||
+      !available ||
+      resumed.current ||
+      (intent !== "message" && intent !== "negotiate")
+    )
+      return
     resumed.current = true
-    queueMicrotask(() => void start(intent === "negotiate", true))
-  }, [loggedIn, available, intent, negotiable, start])
+    queueMicrotask(() => void start(true))
+  }, [loggedIn, available, intent, start])
   return (
-    <div className={negotiable ? "grid grid-cols-2 gap-2" : "grid gap-2"}>
+    <div className="grid gap-2">
       <Button
-        className="h-11 min-w-0 gap-1.5 px-2 text-sm"
+        className="h-11 min-w-0 gap-2 px-3 text-sm"
         variant="outline"
         disabled={busy || !available}
         aria-label={t("Message owner")}
@@ -72,19 +70,8 @@ export function ChatOwner({
         <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
         {t("Message")}
       </Button>
-      {negotiable && (
-        <Button
-          className="h-11 min-w-0 gap-1.5 px-2 text-sm"
-          disabled={busy || !available}
-          aria-label={t("Negotiate rent")}
-          onClick={() => void start(true)}
-        >
-          <IndianRupee className="size-4 shrink-0" aria-hidden="true" />
-          {t("Negotiate")}
-        </Button>
-      )}
       {error && (
-        <p role="alert" className="col-span-2 text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

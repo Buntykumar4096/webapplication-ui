@@ -54,6 +54,7 @@ async function mockApi(page: Page, signedIn = true) {
       return route.fulfill({
         json: {
           property: {
+            badges: ["No Deposit", "Pet Friendly"],
             title: room.title,
             type: "Single Room",
             city: room.city,
@@ -122,6 +123,14 @@ test("owner edit loads existing details and saves retained photos", async ({
   await expect(
     page.getByLabel("Your mobile number", { exact: false })
   ).toHaveValue("9876543210")
+  await expect(
+    page.getByRole("button", { name: "No Deposit", exact: true })
+  ).toHaveAttribute("aria-pressed", "true")
+  await expect(
+    page.getByRole("button", { name: "Pet Friendly", exact: true })
+  ).toHaveAttribute("aria-pressed", "true")
+  await page.getByRole("button", { name: "Pet Friendly", exact: true }).click()
+  await page.getByRole("button", { name: "Food Included", exact: true }).click()
   await page.getByLabel("Room title", { exact: false }).fill("Updated room")
   await page.getByRole("button", { name: "Remove photo 2" }).click()
   const saved = page.waitForRequest(
@@ -133,6 +142,9 @@ test("owner edit loads existing details and saves retained photos", async ({
   const request = await saved
   expect(request.postDataBuffer()?.toString()).toContain("retainedPhotoIds")
   expect(request.postDataBuffer()?.toString()).toContain("Updated room")
+  expect(request.postDataBuffer()?.toString()).toContain(
+    '"badges":["No Deposit","Food Included"]'
+  )
   await expect(
     page.getByText("Room updated successfully.", { exact: true })
   ).toBeVisible()

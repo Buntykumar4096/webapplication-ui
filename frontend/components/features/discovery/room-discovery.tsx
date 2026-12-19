@@ -337,7 +337,6 @@ export default function RoomDiscovery() {
                   <ChatOwner
                     roomId={room.id}
                     loggedIn={!!discovery.user}
-                    negotiable={room.negotiable === true}
                     available={room.status !== "BOOKED"}
                   />
                 }

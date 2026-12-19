@@ -203,33 +203,31 @@ export function Notifications() {
             {prefs && (
               <section className="space-y-4 rounded-xl border p-4">
                 <h2 className="text-lg font-bold">Notification preferences</h2>
-                {(
-                  ["messages", "offers", "previews", "pushEnabled"] as const
-                ).map((key) => (
-                  <Label key={key} className="flex gap-3">
-                    <Input
-                      className="size-5"
-                      type="checkbox"
-                      checked={prefs[key]}
-                      disabled={busy}
-                      onChange={(e) =>
-                        void run(() =>
-                          comm("/preferences", {
-                            ...prefs,
-                            [key]: e.target.checked,
-                          })
-                        )
-                      }
-                    />
-                    {key === "previews"
-                      ? "Show notification previews (off by default)"
-                      : key === "pushEnabled"
-                        ? "Allow push on enabled devices"
-                        : key === "offers"
-                          ? "Rent offer alerts"
+                {(["messages", "previews", "pushEnabled"] as const).map(
+                  (key) => (
+                    <Label key={key} className="flex gap-3">
+                      <Input
+                        className="size-5"
+                        type="checkbox"
+                        checked={prefs[key]}
+                        disabled={busy}
+                        onChange={(e) =>
+                          void run(() =>
+                            comm("/preferences", {
+                              ...prefs,
+                              [key]: e.target.checked,
+                            })
+                          )
+                        }
+                      />
+                      {key === "previews"
+                        ? "Show notification previews (off by default)"
+                        : key === "pushEnabled"
+                          ? "Allow push on enabled devices"
                           : "Message alerts"}
-                  </Label>
-                ))}
+                    </Label>
+                  )
+                )}
                 <Button
                   disabled={busy}
                   onClick={() =>

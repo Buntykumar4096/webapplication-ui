@@ -215,7 +215,7 @@ export default function OwnerProfile() {
                               className="w-full"
                             >
                               <Link href={"/messages?room=" + room.id}>
-                                {t("Messages & offers")}
+                                {t("Messages")}
                               </Link>
                             </Button>
                           }

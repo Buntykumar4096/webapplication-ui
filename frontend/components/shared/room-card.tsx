@@ -1,4 +1,5 @@
 "use client"
+import { RoomBadges } from "@/components/shared/room-badges"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { useT } from "@/components/shared/app-preferences"
@@ -73,6 +74,7 @@ export function RoomCard({
             {room.locality}, {room.city}
           </span>
         </Link>
+        <RoomBadges badges={room.badges} />
         {room.locationShared === true && room.distanceKm != null && (
           <p className="mt-2 text-sm text-primary">
             {room.distanceKm.toFixed(1)} km away (straight line)

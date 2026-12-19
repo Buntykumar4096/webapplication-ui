@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
+import { roomBadges } from "../config/room-badges"
 test.use({ serviceWorkers: "block" })
 const offered = {
     id: 62,
@@ -11,10 +12,22 @@ const offered = {
     imageUrl: null,
     status: "PUBLISHED",
     createdAt: "2026-12-19T00:00:00Z",
+    badges: [
+      "Girls Only",
+      "No Brokerage",
+      "Negotiable",
+      "Electricity Charges Extra",
+    ],
     negotiable: true,
     locationShared: false,
   },
-  fixed = { ...offered, id: 61, title: "Fixed room", negotiable: false }
+  fixed = {
+    ...offered,
+    id: 61,
+    title: "Fixed room",
+    negotiable: false,
+    badges: [],
+  }
 async function fixture(page: Page, signedIn = true) {
   const started: number[] = []
   await page.route("**/api/v1/**", async (r) => {
@@ -126,7 +139,7 @@ for (const target of ["photo", "name", "address"])
     ).toHaveCount(0)
     await expect(
       page.getByRole("button", { name: "Negotiate rent", exact: true })
-    ).toBeVisible()
+    ).toHaveCount(0)
   })
 test("message on the ad starts a conversation for exactly that room", async ({
   page,
@@ -142,49 +155,55 @@ test("message on the ad starts a conversation for exactly that room", async ({
   await expect(page.getByLabel("Filter room ID")).toHaveCount(0)
   await expect(page.getByText("#62", { exact: false })).toHaveCount(0)
 })
-test("negotiate on the ad opens a prominent proposal form on mobile", async ({
+test("badges wrap on mobile and chat has no separate negotiation controls", async ({
   page,
 }) => {
   const f = await fixture(page)
   await page.setViewportSize({ width: 375, height: 812 })
   await ads(page)
-  await page
-    .getByRole("article", { name: offered.title })
-    .getByRole("button", { name: "Negotiate rent", exact: true })
-    .click()
-  await expect(page).toHaveURL(/messages\?conversation=500&offer=1$/)
-  expect(f.started).toEqual([62])
-  const form = page.getByRole("form", { name: "Rent offer", exact: true })
-  await expect(form).toBeVisible()
-  await expect(form).toBeInViewport()
-  await expect(page.getByLabel("Search conversations")).toBeHidden()
+  const card = page.getByRole("article", { name: offered.title })
+  const highlights = card.getByRole("list", { name: "Room highlights" })
   await expect(
-    page.getByRole("heading", { name: "Monthly rent offer" })
+    highlights.getByText("Girls Only", { exact: true })
   ).toBeVisible()
+  await expect(
+    highlights.getByText("Electricity Charges Extra", { exact: true })
+  ).toBeVisible()
+  await expect(highlights.getByRole("listitem")).toHaveCount(4)
+  await expect(
+    card.getByRole("button", { name: "Negotiate rent" })
+  ).toHaveCount(0)
+  await card.getByRole("button", { name: "Message owner" }).click()
+  await expect(page).toHaveURL(/messages\?conversation=500$/)
+  expect(f.started).toEqual([62])
+  await expect(page.getByRole("form", { name: "Rent offer" })).toHaveCount(0)
+  await expect(
+    page.getByRole("link", { name: "Rent negotiations" })
+  ).toHaveCount(0)
+  await expect(page.getByLabel("Message", { exact: true })).toBeVisible()
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth
     )
   ).toBe(true)
 })
-test("login resumes negotiation for the clicked ad without asking for an ID", async ({
-  page,
-}) => {
+
+test("login resumes messaging for the clicked ad", async ({ page }) => {
   const f = await fixture(page, false)
   await ads(page)
   await page
     .getByRole("article", { name: offered.title })
-    .getByRole("button", { name: "Negotiate rent", exact: true })
+    .getByRole("button", { name: "Message owner" })
     .click()
   await expect(page).toHaveURL(/account\?returnTo=/)
   expect(f.started).toEqual([])
   await page.getByLabel("Email address").fill("fixture@example.invalid")
   await page.getByLabel("Password", { exact: true }).fill("test-only-password")
   await page.getByRole("button", { name: "Log in", exact: true }).last().click()
-  await expect(page).toHaveURL(/messages\?conversation=500&offer=1$/)
-  await expect(page.getByRole("form", { name: "Rent offer" })).toBeVisible()
+  await expect(page).toHaveURL(/messages\?conversation=500$/)
   expect(f.started).toEqual([62])
 })
+
 test("non-negotiable ads omit the fixed rent label and offer action", async ({
   page,
 }) => {
@@ -206,16 +225,63 @@ test("owner can open messages from their ad with context already selected", asyn
   await page.goto("/profile")
   await page
     .getByRole("article", { name: offered.title })
-    .getByRole("link", { name: "Messages & offers", exact: true })
+    .getByRole("link", { name: "Messages", exact: true })
     .click()
   await expect(page).toHaveURL(/messages\?room=62$/)
   await expect(
     page.getByText("Messages for this listing", { exact: false })
   ).toBeVisible()
   await expect(page.getByLabel("Filter room ID")).toHaveCount(0)
-  await page
-    .getByRole("link", { name: "Rent negotiations", exact: true })
-    .click()
-  await expect(page).toHaveURL(/negotiations\?room=62$/)
-  await expect(page.getByLabel("Room ID", { exact: true })).toHaveCount(0)
+  await expect(
+    page.getByRole("link", { name: "Rent negotiations" })
+  ).toHaveCount(0)
 })
+
+for (const width of [375, 768])
+  test(
+    "all badge selections remain optional and fit at " + width + "px",
+    async ({ page }, testInfo) => {
+      await fixture(page)
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto("/list-room")
+      const group = page.getByRole("group", {
+        name: "Room highlights (optional)",
+      })
+      await expect(group.getByRole("button")).toHaveCount(14)
+      for (const badge of roomBadges) {
+        const button = group.getByRole("button", { name: badge, exact: true })
+        await expect(button).toHaveAttribute("aria-pressed", "false")
+        await button.click()
+        await expect(button).toHaveAttribute("aria-pressed", "true")
+      }
+      await group
+        .getByRole("button", { name: "Girls Only", exact: true })
+        .click()
+      await expect(
+        group.getByRole("button", { name: "Girls Only", exact: true })
+      ).toHaveAttribute("aria-pressed", "false")
+      await expect(page).toHaveURL(/list-room$/)
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth
+        )
+      ).toBe(true)
+      await page.route("**/api/v1/properties?*", (route) =>
+        route.fulfill({ json: [{ ...offered, badges: [...roomBadges] }] })
+      )
+      await ads(page)
+      const list = page
+        .getByRole("article", { name: offered.title })
+        .getByRole("list", { name: "Room highlights" })
+      await expect(list.getByRole("listitem")).toHaveCount(14)
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth
+        )
+      ).toBe(true)
+      await page.screenshot({
+        path: testInfo.outputPath("all-badges.png"),
+        fullPage: true,
+      })
+    }
+  )

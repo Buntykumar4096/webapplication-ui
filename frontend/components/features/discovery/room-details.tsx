@@ -3,6 +3,7 @@
 import { useT } from "@/components/shared/app-preferences"
 
 import { ChatOwner } from "@/components/features/communication/chat-owner"
+import { RoomBadges } from "@/components/shared/room-badges"
 import Link from "next/link"
 import { Heart, MapPin } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -44,6 +45,7 @@ export function RoomDetails({
           <MapPin className="size-4" />
           {room.locality}, {room.city}
         </p>
+        <RoomBadges badges={room.badges} />
         {(room.address || room.pinCode) && (
           <p className="mt-3 text-sm text-muted-foreground">
             {[room.address, room.pinCode].filter(Boolean).join(" · ")}
@@ -68,7 +70,6 @@ export function RoomDetails({
             key={room.id}
             roomId={room.id}
             loggedIn={!!user}
-            negotiable={room.negotiable === true}
             available={room.status !== "BOOKED"}
             intent={intent}
           />

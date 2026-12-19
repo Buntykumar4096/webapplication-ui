@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link"
-import { ArrowLeft, IndianRupee } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 import { useSearchParams } from "next/navigation"
 import { useCurrentUser } from "@/hooks/use-current-user"
 import { useCommunication } from "@/components/shared/communication-provider"
@@ -9,7 +9,6 @@ import { RoomImage } from "@/components/shared/room-image"
 import { WorkspaceHeader } from "@/components/shell/workspace-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { NativeSelect } from "@/components/ui/native-select"
 import { comm } from "@/lib/communications"
@@ -82,16 +81,13 @@ export function Messages() {
     [busy, setBusy] = useState(false),
     [older, setOlder] = useState(false),
     [typing, setTyping] = useState(false),
-    [counter, setCounter] = useState<Offer | null>(null),
-    [showOffer, setShowOffer] = useState(params.get("offer") === "1"),
     [failed, setFailed] = useState<{ body: string; clientId: string } | null>(
       null
     )
   const typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
       undefined
     ),
-    bottom = useRef<HTMLDivElement>(null),
-    offerPanel = useRef<HTMLFormElement>(null)
+    bottom = useRef<HTMLDivElement>(null)
   const { subscribe, view } = connection
   const userId = user?.id
   const requestedRoom = Number(params.get("room"))
@@ -99,12 +95,7 @@ export function Messages() {
     Number.isSafeInteger(requestedRoom) && requestedRoom > 0
       ? String(requestedRoom)
       : ""
-  const offerRequested = params.get("offer") === "1"
   const refresh = () => setRevision((v) => v + 1)
-  useEffect(() => {
-    if (showOffer)
-      offerPanel.current?.scrollIntoView({ block: "start", behavior: "smooth" })
-  }, [showOffer, active, thread?.roomId])
   useEffect(
     () =>
       subscribe((event) => {
@@ -124,9 +115,7 @@ export function Messages() {
       setThread(null)
       setText("")
       setFailed(null)
-      setCounter(null)
       setError("")
-      setShowOffer(params.get("offer") === "1")
     })
   }, [active, userId, params])
   useEffect(() => {
@@ -166,11 +155,10 @@ export function Messages() {
           void comm("/conversations/" + active + "/read", {
             through: data.items[data.items.length - 1].id,
           }).catch(() => {})
-        if (!offerRequested)
-          setTimeout(
-            () => bottom.current?.scrollIntoView({ block: "nearest" }),
-            100
-          )
+        setTimeout(
+          () => bottom.current?.scrollIntoView({ block: "nearest" }),
+          100
+        )
       })
       .catch((e) => {
         if (!cancelled) {
@@ -181,7 +169,7 @@ export function Messages() {
     return () => {
       cancelled = true
     }
-  }, [active, userId, revision, offerRequested])
+  }, [active, userId, revision])
   useEffect(() => {
     if (!thread) return
     const deadlines = [
@@ -276,39 +264,6 @@ export function Messages() {
       setBusy(false)
     }
   }
-  async function decision(offer: Offer, action: string) {
-    if (action === "COUNTER") {
-      setCounter(offer)
-      setShowOffer(true)
-      return
-    }
-    await run(() =>
-      comm("/conversations/" + active + "/offers", {
-        action,
-        previous: offer.id,
-        version: offer.version,
-        clientId: crypto.randomUUID(),
-      })
-    )
-  }
-  async function offerSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const f = new FormData(event.currentTarget)
-    await run(async () => {
-      await comm("/conversations/" + active + "/offers", {
-        action: counter ? "COUNTER" : "CREATE",
-        previous: counter?.id,
-        version: counter?.version,
-        amountPaise: Math.round(Number(f.get("amount")) * 100),
-        moveIn: f.get("move"),
-        stayMonths: Number(f.get("months")),
-        remarks: f.get("remarks") || "",
-        clientId: crypto.randomUUID(),
-      })
-      setShowOffer(false)
-      setCounter(null)
-    })
-  }
   if (loading) return <p className="p-6">Loading messages…</p>
   if (!user)
     return (
@@ -328,19 +283,13 @@ export function Messages() {
       <main className="mx-auto max-w-7xl space-y-4 p-3 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">Messages / संदेश</h1>
-          <Button asChild variant="outline">
-            <Link href={"/negotiations" + (room ? "?room=" + room : "")}>
-              <IndianRupee className="size-4" />
-              Rent negotiations
-            </Link>
-          </Button>
           <p role="status">
             {connection.connected ? "Connected" : "Reconnecting…"}
           </p>
         </div>
         <p className="text-sm text-muted-foreground">
-          Messages and offer history are automatically deleted after 30 days. /
-          इतिहास 30 दिनों बाद हट जाता है।
+          Messages are automatically deleted after 30 days. / इतिहास 30 दिनों बाद
+          हट जाता है।
         </p>
         {error && (
           <p role="alert" className="text-destructive">
@@ -512,78 +461,6 @@ export function Messages() {
                     </Button>
                   </div>
                 </div>
-                {thread.negotiable && user.id !== thread.ownerId && (
-                  <Button
-                    className="w-full sm:w-auto"
-                    aria-expanded={showOffer}
-                    onClick={() => {
-                      setCounter(null)
-                      setShowOffer((v) => !v)
-                    }}
-                  >
-                    <IndianRupee className="size-4" aria-hidden="true" />{" "}
-                    Negotiate rent
-                  </Button>
-                )}
-                {showOffer &&
-                  thread.negotiable &&
-                  (user.id !== thread.ownerId || counter) && (
-                    <form
-                      ref={offerPanel}
-                      aria-label="Rent offer"
-                      className="my-4 grid gap-3 rounded-xl border-2 border-primary/40 bg-primary/5 p-4 sm:grid-cols-2"
-                      onSubmit={offerSubmit}
-                    >
-                      <h3 className="font-semibold sm:col-span-2">
-                        {counter ? "Counter offer" : "Monthly rent offer"}
-                      </h3>
-                      <Label>
-                        Monthly rent (₹)
-                        <Input
-                          name="amount"
-                          type="number"
-                          min="1"
-                          max="10000000"
-                          step="0.01"
-                          required
-                          defaultValue={
-                            counter ? counter.amountPaise / 100 : ""
-                          }
-                        />
-                      </Label>
-                      <Label>
-                        Expected move-in date
-                        <Input
-                          name="move"
-                          type="date"
-                          required
-                          min={new Date().toISOString().slice(0, 10)}
-                        />
-                      </Label>
-                      <Label>
-                        Stay duration (months)
-                        <Input
-                          name="months"
-                          type="number"
-                          min="1"
-                          max="120"
-                          defaultValue="12"
-                          required
-                        />
-                      </Label>
-                      <Label>
-                        Remarks (optional)
-                        <Textarea name="remarks" maxLength={500} />
-                      </Label>
-                      <p className="text-sm sm:col-span-2">
-                        Accepting an offer does not reserve the room or change
-                        its advertised rent.
-                      </p>
-                      <Button disabled={busy} type="submit">
-                        Submit offer
-                      </Button>
-                    </form>
-                  )}
                 <div
                   className="my-4 max-h-[55dvh] min-h-48 space-y-3 overflow-y-auto rounded-lg bg-muted/40 p-3"
                   aria-label="Conversation messages"
@@ -610,12 +487,15 @@ export function Messages() {
                         }
                       >
                         {offer ? (
-                          <OfferCard
-                            offer={offer}
-                            currentUser={user.id}
-                            busy={busy}
-                            action={decision}
-                          />
+                          <div className="space-y-1 text-sm">
+                            <p>
+                              Previous rent discussion:{" "}
+                              {formatRent(offer.amountPaise)} / month
+                            </p>
+                            <p className="whitespace-pre-wrap">
+                              {offer.remarks}
+                            </p>
+                          </div>
                         ) : m.offerId ? (
                           <p>Offer history has expired.</p>
                         ) : (
@@ -667,47 +547,5 @@ export function Messages() {
         </div>
       </main>
     </>
-  )
-}
-export function OfferCard({
-  offer,
-  currentUser,
-  busy,
-  action,
-}: {
-  offer: Offer
-  currentUser: number
-  busy: boolean
-  action: (offer: Offer, action: string) => void
-}) {
-  return (
-    <section className="space-y-2">
-      <p className="font-bold">
-        Rent offer: {formatRent(offer.amountPaise)} / month
-      </p>
-      <p>
-        {offer.moveIn} · {offer.stayMonths} months
-      </p>
-      <p>{offer.remarks}</p>
-      <p className="font-semibold">{offer.status}</p>
-      {offer.status === "PENDING" && (
-        <div className="flex flex-wrap gap-2">
-          {(offer.proposerId === currentUser
-            ? ["WITHDRAW"]
-            : ["ACCEPT", "REJECT", "COUNTER"]
-          ).map((a) => (
-            <Button
-              key={a}
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() => action(offer, a)}
-            >
-              {a}
-            </Button>
-          ))}
-        </div>
-      )}
-    </section>
   )
 }

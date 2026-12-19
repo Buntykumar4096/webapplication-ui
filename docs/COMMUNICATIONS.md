@@ -1,14 +1,14 @@
-# Messaging, rent offers, notifications and PWA
+# Messaging, notifications and PWA
 
-Implemented locally only. No GitHub push, Vercel deployment, Render deployment or production migration has been performed for this feature.
+The application uses authenticated room-specific messaging. Rent is discussed directly in chat; there is no separate negotiation form.
 
 ## User flows
 
-- Public room details offer Chat with Owner and, when negotiable, Make an Offer. Login is required. Owners cannot start a conversation with themselves. Each owner/seeker/room combination has exactly one conversation.
+- Room ads and details offer Message. Login is required. Owners cannot start a conversation with themselves. Each owner/seeker/room combination has exactly one conversation.
 - /messages: responsive inbox with name, existing room photo, listing link, preview, timestamp, unread and room/search filters; archive, mute, block and report. Latest 30 messages load first; older pages use the message ID cursor. Messages support Unicode/emoji, sent/delivered/seen, typing and current presence. Failed sends retry with the same UUID, without saving message bodies to local storage.
-- /notifications: one message group per conversation, grouped unread count, read/delete/mute, mark-all-read and preferences. /negotiations lists paginated offers with room and status filters. Navigation exposes separate Messages and Notifications badges.
-- Listings default to Fixed rent. Owners can choose Negotiable during create/edit. A seeker can propose rent, move-in date, 1–120 month stay and optional remarks. The recipient can accept/reject/counter; the proposer can withdraw. One pending offer per conversation is enforced under a conversation lock. Counter offers preserve history. Offers expire after 7 days; retained history expires individually after 30 days. Versions reject stale/conflicting decisions.
-- An accepted offer never changes the advertised rent, reserves the room or marks it rented. Payment, bookings and attachments are not introduced.
+- /notifications: one message group per conversation, grouped unread count, read/delete/mute, mark-all-read and preferences. /negotiations redirects to /messages for old bookmarks. Navigation exposes separate Messages and Notifications badges.
+- Room highlights are optional multi-select badges, including Negotiable as a label only. V15 persists the selected labels and carries forward existing owner-selected Negotiable labels. No badge is mandatory or selected for a new listing.
+- New structured rent-offer requests return HTTP 410, directing outdated clients to chat. Existing offer records remain readable as previous discussions until normal retention cleanup; no new form, acceptance control, or offer-alert preference is exposed.
 
 ## Architecture and security
 
@@ -62,7 +62,7 @@ When the user authorizes deployment: retain existing VAPID keys in backend secre
 
 ## Verification
 
-Automated coverage includes real local MySQL messaging/grouping/pagination/receipts, participant isolation, blocked accounts, offer idempotency/versions/fixed-rent/price invariants, expiry/cleanup, MVC authorization, actual VAPID/AES128GCM payload generation, push rebind/retry/410 cleanup, two real browser users exchanging WebSocket events and accepting an offer, responsive layout, PWA manifest/offline cache privacy, and existing regression suites. Browser fixtures are local and removed after the test; database tests roll back, except the parallel transaction test which deletes its own exact fixtures in finally. Parallel send/read/reopen uses a consistent conversation lock order; reopening an existing conversation does not rewrite member records.
+Automated coverage includes real local MySQL messaging/grouping/pagination/receipts, participant isolation, blocked accounts, offer idempotency/versions/fixed-rent/price invariants, expiry/cleanup, MVC authorization, actual VAPID/AES128GCM payload generation, push rebind/retry/410 cleanup, two real browser users exchanging WebSocket events and discussing rent in ordinary messages, responsive layout, PWA manifest/offline cache privacy, and existing regression suites. Browser fixtures are local and removed after the test; database tests roll back, except the parallel transaction test which deletes its own exact fixtures in finally. Parallel send/read/reopen uses a consistent conversation lock order; reopening an existing conversation does not rewrite member records.
 
 Physical Android/iOS installation, OS background delivery from a real push subscription, production HTTPS/proxy origins and provider-managed backup settings require verification on the actual devices/hosting after deployment is authorized. Encryption/queue logic and worker safeguards are tested locally; these device checks are not claimed as completed.
 

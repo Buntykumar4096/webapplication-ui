@@ -118,6 +118,8 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await page.getByLabel("Room type").click()
   await page.getByRole("option", { name: "Single Room", exact: true }).click()
   await page.getByLabel("Monthly rent").fill("6500")
+  await page.getByRole("button", { name: "Girls Only", exact: true }).click()
+  await page.getByRole("button", { name: "No Brokerage", exact: true }).click()
   await page.getByLabel("City", { exact: false }).fill("E2E Patna")
   await page.getByLabel("Locality / area").fill("Test Area")
   await page.getByLabel("Room location").click()
@@ -141,6 +143,11 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await page.getByRole("link", { name: "My rooms", exact: true }).click()
   await expect(
     page.getByRole("link", { name: title, exact: true })
+  ).toBeVisible()
+  await expect(
+    page
+      .getByRole("list", { name: "Room highlights" })
+      .getByText("Girls Only", { exact: true })
   ).toBeVisible()
   const photo = page.getByRole("img", { name: title, exact: true })
   await expect(photo).toHaveAttribute("src", /^blob:/)
@@ -197,6 +204,11 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await expect(
     page.getByRole("button", { name: "Show owner contact" })
   ).toHaveCount(0)
+  await expect(
+    page
+      .getByRole("list", { name: "Room highlights" })
+      .getByText("No Brokerage", { exact: true })
+  ).toBeVisible()
   await page.goBack()
   await expect(page.getByRole("dialog")).toHaveCount(0)
   await page.getByRole("button", { name: /Saved \(1\)/ }).click()

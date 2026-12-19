@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label"
 import { SelectField } from "@/components/ui/select-field"
 import { Textarea } from "@/components/ui/textarea"
 import { GeneratePosterButton } from "@/components/features/posters/generate-poster"
+import { roomBadges } from "@/config/room-badges"
 import { roomTypes } from "@/config/room-options"
 import { formatRent } from "@/lib/format"
 
@@ -227,26 +228,47 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                       </span>
                     </div>
                   </Field>
-                  <div className="col-span-full">
-                    <Label htmlFor="rent-negotiable">
-                      Rent preference / किराये का विकल्प
-                    </Label>
-                    <SelectField
-                      id="rent-negotiable"
-                      value={listing.negotiable ? "negotiable" : "fixed"}
-                      onValueChange={(value) =>
-                        listing.setNegotiable(value === "negotiable")
-                      }
-                      placeholder="Rent preference"
-                      options={[
-                        { value: "fixed", label: "Fixed rent / तय किराया" },
-                        {
-                          value: "negotiable",
-                          label: "Negotiable / बातचीत संभव",
-                        },
-                      ]}
-                    />
-                  </div>
+                  <fieldset className="col-span-full min-w-0">
+                    <legend className="text-base font-semibold">
+                      {t("Room highlights (optional)")}
+                    </legend>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {t("Select any that apply, or leave all unselected.")}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {roomBadges.map((badge) => {
+                        const selected = listing.badges.includes(badge)
+                        return (
+                          <Button
+                            key={badge}
+                            type="button"
+                            aria-pressed={selected}
+                            variant={selected ? "default" : "outline"}
+                            className={
+                              "h-auto min-h-10 max-w-full rounded-full border px-3 py-2 text-sm font-medium break-words whitespace-normal transition-colors focus-visible:outline-2 focus-visible:outline-ring " +
+                              (selected
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-border bg-card text-foreground hover:border-primary/60")
+                            }
+                            onClick={() =>
+                              listing.setBadges((previous) =>
+                                selected
+                                  ? previous.filter((item) => item !== badge)
+                                  : [...previous, badge]
+                              )
+                            }
+                          >
+                            {selected && (
+                              <span aria-hidden="true" className="mr-1">
+                                ✓
+                              </span>
+                            )}
+                            {t(badge)}
+                          </Button>
+                        )
+                      })}
+                    </div>
+                  </fieldset>
                   <Field
                     id="room-location"
                     label={t("Room location (optional)")}
