@@ -57,12 +57,20 @@ const modules = [
   { key: "profile", label: "My Profile", icon: UserRound },
 ]
 const statuses: Record<string, string[]> = {
-  users: ["ACTIVE", "BLOCKED"],
+  users: ["ACTIVE", "BLOCKED", "PENDING_APPEAL"],
   listings: ["PENDING_REVIEW", "APPROVED", "REJECTED", "UNPUBLISHED"],
   reports: ["OPEN", "IN_REVIEW", "RESOLVED", "DISMISSED"],
 }
 const columns: Record<string, string[]> = {
-  users: ["name", "email", "mobile", "status", "listingCount", "createdAt"],
+  users: [
+    "name",
+    "email",
+    "mobile",
+    "status",
+    "pendingAppeals",
+    "listingCount",
+    "createdAt",
+  ],
   listings: [
     "imageId",
     "id",
@@ -627,6 +635,89 @@ export function AdminPanel({ module }: { module: string }) {
             ) : (
               <>
                 <RecordDetail module={module} detail={detail} />
+                {module === "users" &&
+                  (detail.appeals as Row[] | undefined)?.map((appeal) => (
+                    <section
+                      key={String(appeal.id)}
+                      className="my-4 space-y-3 rounded border p-4"
+                    >
+                      <h3>
+                        Suspension appeal #{String(appeal.id)} —{" "}
+                        {String(appeal.status)}
+                      </h3>
+                      <p>{String(appeal.message)}</p>
+                      {Boolean(appeal.response) && (
+                        <p>Reply: {String(appeal.response)}</p>
+                      )}
+                      {["OPEN", "IN_REVIEW"].includes(
+                        String(appeal.status)
+                      ) && (
+                        <form
+                          onSubmit={(event) => {
+                            event.preventDefault()
+                            const f = new FormData(event.currentTarget)
+                            void action(
+                              "/users/" + selected.id + "/appeals/" + appeal.id,
+                              {
+                                status: f.get("decision"),
+                                response: f.get("response"),
+                              },
+                              "Save this appeal decision? Accepting restores the account; separately removed listings remain hidden."
+                            )
+                          }}
+                        >
+                          <Label>
+                            Decision
+                            <NativeSelect name="decision">
+                              <option value="IN_REVIEW">In review</option>
+                              <option value="ACCEPTED">
+                                Accept and restore account
+                              </option>
+                              <option value="REJECTED">Reject request</option>
+                            </NativeSelect>
+                          </Label>
+                          <Label>
+                            Reply visible to account owner
+                            <Textarea
+                              name="response"
+                              required
+                              maxLength={1000}
+                            />
+                          </Label>
+                          <Button type="submit" disabled={saving}>
+                            Save appeal decision
+                          </Button>
+                        </form>
+                      )}
+                    </section>
+                  ))}
+                {module === "listings" && (
+                  <form
+                    className="my-4 space-y-3 rounded border p-4"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      const f = new FormData(event.currentTarget)
+                      void action(
+                        "/listings/" + selected.id + "/delete",
+                        { reason: f.get("deleteReason") },
+                        "Delete this listing? It will disappear from search and its public link. This cannot be restored by the owner."
+                      )
+                    }}
+                  >
+                    <Label>
+                      Reason for deleting this listing
+                      <Textarea name="deleteReason" required maxLength={1000} />
+                    </Label>
+                    <Button
+                      variant="outline"
+                      className="border-destructive text-destructive"
+                      type="submit"
+                      disabled={saving}
+                    >
+                      Delete listing
+                    </Button>
+                  </form>
+                )}
                 {module === "reports" &&
                   selected.propertyId != null &&
                   me.permissions.includes("LISTINGS") && (

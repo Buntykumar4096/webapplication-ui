@@ -2,6 +2,7 @@
 
 import { useT } from "@/components/shared/app-preferences"
 
+import Link from "next/link"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight, Eye, EyeOff } from "lucide-react"
@@ -207,6 +208,15 @@ export default function AccountForm() {
               </div>
             </Field>
             {error && <Alert>{error}</Alert>}
+            {!register && (
+              <Link
+                href="/suspension-appeal"
+                className="block text-sm underline"
+              >
+                Suspended account? View reason or request a review / निलंबन की
+                समीक्षा
+              </Link>
+            )}
             <Button type="submit" size="lg" className="w-full" disabled={busy}>
               {busy
                 ? t("Please wait…")

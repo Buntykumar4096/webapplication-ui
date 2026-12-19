@@ -78,7 +78,7 @@ test.describe("real database admin browser flow", () => {
       .update("login-email:" + email)
       .digest("hex")
     mysql(
-      `DELETE FROM admin_sessions WHERE user_id IN (${ids}); DELETE FROM admin_security WHERE user_id IN (${ids}); DELETE FROM audit_logs WHERE user_id IN (${ids}); DELETE FROM refresh_tokens WHERE user_id IN (${ids}); DELETE FROM user_roles WHERE user_id IN (${ids}); DELETE FROM users WHERE email='${email}'; DELETE FROM admin_login_limits WHERE bucket_hash='${hash}';`
+      `DELETE FROM communication_tickets WHERE user_id IN (${ids}); DELETE FROM communication_preferences WHERE user_id IN (${ids}); DELETE FROM admin_sessions WHERE user_id IN (${ids}); DELETE FROM admin_security WHERE user_id IN (${ids}); DELETE FROM audit_logs WHERE user_id IN (${ids}); DELETE FROM refresh_tokens WHERE user_id IN (${ids}); DELETE FROM user_roles WHERE user_id IN (${ids}); DELETE FROM users WHERE email='${email}'; DELETE FROM admin_login_limits WHERE bucket_hash='${hash}';`
     )
   })
   test("password, MFA, database dashboard, responsive navigation and logout", async ({

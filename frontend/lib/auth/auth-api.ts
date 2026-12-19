@@ -2,12 +2,15 @@ import { api, ApiError, setAccessToken } from "@/lib/api"
 import type { User } from "@/types"
 
 export async function login(email: string, password: string) {
+  const { clearPushBinding } = await import("@/lib/pwa")
+  await clearPushBinding().catch(() => {})
   const response = await api("/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: email.trim(), password }),
   })
   setAccessToken((await response.json()).accessToken)
+  window.dispatchEvent(new Event("kamrawala-auth-changed"))
 }
 export async function signup(name: string, email: string, password: string) {
   await api("/auth/register", {
@@ -30,6 +33,9 @@ export async function currentUser(): Promise<User | null> {
   }
 }
 export async function logout() {
+  const { disablePush } = await import("@/lib/pwa")
+  await disablePush().catch(() => {})
   await api("/auth/logout", { method: "POST" })
   setAccessToken(null)
+  window.dispatchEvent(new Event("kamrawala-auth-changed"))
 }

@@ -20,6 +20,6 @@ public class PropertyRowMapper implements RowMapper<PropertyResponse> {
         return new PropertyResponse(rs.getLong("property_id"), rs.getString("title"), rs.getString("category"),
                 rs.getString("city"), rs.getString("locality"), rs.getLong("monthly_rent_paise"),
                 rs.getString("description"), imageId == 0 ? null : "/api/v1/properties/images/" + imageId,
-                distanceKm, rs.getTimestamp("created_at").toInstant(), rs.getString("address"), rs.getString("pin_code"), rs.getString("status"),rs.getString("moderation_status"),rs.getString("moderation_reason"),shared ? rs.getObject("latitude",Double.class) : null,shared ? rs.getObject("longitude",Double.class) : null,shared);
+                distanceKm, rs.getTimestamp("created_at").toInstant(), rs.getString("address"), rs.getString("pin_code"), rs.getString("status"),rs.getString("moderation_status"),rs.getString("moderation_reason"),shared ? rs.getObject("latitude",Double.class) : null,shared ? rs.getObject("longitude",Double.class) : null,shared,rs.getBoolean("negotiable"));
     }
 }

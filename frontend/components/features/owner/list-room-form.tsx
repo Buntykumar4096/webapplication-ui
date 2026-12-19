@@ -227,6 +227,26 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                       </span>
                     </div>
                   </Field>
+                  <div className="col-span-full">
+                    <Label htmlFor="rent-negotiable">
+                      Rent preference / किराये का विकल्प
+                    </Label>
+                    <SelectField
+                      id="rent-negotiable"
+                      value={listing.negotiable ? "negotiable" : "fixed"}
+                      onValueChange={(value) =>
+                        listing.setNegotiable(value === "negotiable")
+                      }
+                      placeholder="Rent preference"
+                      options={[
+                        { value: "fixed", label: "Fixed rent / तय किराया" },
+                        {
+                          value: "negotiable",
+                          label: "Negotiable / बातचीत संभव",
+                        },
+                      ]}
+                    />
+                  </div>
                   <Field
                     id="room-location"
                     label={t("Room location (optional)")}

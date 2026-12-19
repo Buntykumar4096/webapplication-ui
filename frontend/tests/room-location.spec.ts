@@ -89,9 +89,7 @@ test("missing room fields are identified next to each control", async ({
     "aria-invalid",
     "false"
   )
-  await expect(
-    page.getByRole("button", { name: "Choose photos" })
-  ).toBeFocused()
+  await expect(page.getByLabel("Room title")).toBeFocused()
   await page.getByLabel("Room title").fill("Test room")
   await expect(page.locator("#title-error")).toHaveCount(0)
   await page.getByLabel("PIN code").fill("123")
@@ -109,20 +107,20 @@ test("room location updates live and reports denied permissions", async ({
   await page.getByLabel("City", { exact: false }).fill("Patna")
   await page.getByLabel("Locality / area").fill("Test Area")
   await page.getByLabel("Room location").click()
-  await expect(page.getByRole("status")).toContainText(
-    "Test Area, Patna, Bihar"
-  )
+  await expect(
+    page.getByRole("status").filter({ hasText: "Test Area, Patna, Bihar" })
+  ).toContainText("Test Area, Patna, Bihar")
   await context.setGeolocation({ latitude: 25.61, longitude: 85.12 })
-  await expect(page.getByRole("status")).toContainText(
-    "Test Area, Patna, Bihar"
-  )
+  await expect(
+    page.getByRole("status").filter({ hasText: "Test Area, Patna, Bihar" })
+  ).toContainText("Test Area, Patna, Bihar")
   await page.getByLabel("Room location").click()
-  await expect(page.getByRole("status")).toContainText(
-    "Test Area, Patna, Bihar"
-  )
+  await expect(
+    page.getByRole("status").filter({ hasText: "Test Area, Patna, Bihar" })
+  ).toContainText("Test Area, Patna, Bihar")
 
   await page.evaluate(() => {
-    Object.defineProperty(navigator.geolocation, "watchPosition", {
+    Object.defineProperty(navigator.geolocation, "getCurrentPosition", {
       configurable: true,
       value: (_success: PositionCallback, error: PositionErrorCallback) => {
         setTimeout(() => error({ code: 1 } as GeolocationPositionError), 0)
@@ -132,7 +130,9 @@ test("room location updates live and reports denied permissions", async ({
   })
   await page.getByLabel("Room location").click()
   await expect(page.getByText(/Location permission blocked/)).toBeVisible()
-  await expect(page.getByRole("status")).toHaveCount(0)
+  await expect(
+    page.getByRole("status").filter({ hasText: "Room map pin saved" })
+  ).toBeVisible()
 })
 
 test("GPS fills empty address fields and preserves manual edits", async ({
@@ -156,12 +156,18 @@ test("GPS fills empty address fields and preserves manual edits", async ({
     "Simaria, Jamui, Bihar"
   )
   await expect(page.getByLabel("PIN code")).toHaveValue("811307")
-  await expect(page.getByRole("status")).toHaveText("Simaria, Jamui, Bihar")
+  await expect(
+    page.getByRole("status").filter({ hasText: "Simaria, Jamui, Bihar" })
+  ).toHaveText("Simaria, Jamui, Bihar")
   await expect(page.getByText(/Accuracy|25\.600000/)).toHaveCount(0)
   await page.getByLabel("Locality / area").fill("My area")
-  await expect(page.getByRole("status")).toHaveCount(0)
+  await expect(
+    page.getByRole("status").filter({ hasText: "Simaria, Jamui, Bihar" })
+  ).toHaveCount(0)
   await page.getByLabel("Room location").click()
-  await expect(page.getByRole("status")).toHaveText("Simaria, Jamui, Bihar")
+  await expect(
+    page.getByRole("status").filter({ hasText: "Simaria, Jamui, Bihar" })
+  ).toHaveText("Simaria, Jamui, Bihar")
   await expect(page.getByLabel("Locality / area")).toHaveValue("My area")
 })
 
@@ -173,8 +179,12 @@ test("address service failure leaves manual address entry available", async ({
   )
   await page.goto("/list-room")
   await page.getByLabel("Room location").click()
-  await expect(page.getByText(/Address could not be found/)).toBeVisible()
+  await expect(page.getByText(/address could not be found/i)).toBeVisible()
   await page.getByLabel("City", { exact: false }).fill("Jamui")
   await page.getByLabel("Locality / area").fill("Simaria")
-  await expect(page.getByText(/Address could not be found/)).toHaveCount(0)
+  await expect(page.getByLabel("City", { exact: false })).toHaveValue("Jamui")
+  await expect(page.getByLabel("Locality / area")).toHaveValue("Simaria")
+  await expect(
+    page.getByRole("status").filter({ hasText: "Room map pin saved" })
+  ).toBeVisible()
 })

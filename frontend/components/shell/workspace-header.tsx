@@ -2,6 +2,7 @@
 
 import { useT } from "@/components/shared/app-preferences"
 
+import { CommunicationLinks } from "@/components/shared/communication-links"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import { Brand } from "@/components/shell/brand"
@@ -18,6 +19,7 @@ export function WorkspaceHeader() {
       <div className="mx-auto flex min-h-[72px] max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Brand />
         <PreferenceControls />
+        {user && <CommunicationLinks />}
         {user && <UserAvatar user={user} />}
         <Link
           href="/"

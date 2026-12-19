@@ -1,0 +1,14 @@
+CREATE TABLE suspension_appeals (
+ appeal_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ user_id BIGINT UNSIGNED NOT NULL,
+ message VARCHAR(2000) NOT NULL,
+ status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
+ response VARCHAR(1000) NOT NULL DEFAULT '',
+ reviewed_by BIGINT UNSIGNED NULL,
+ created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+ INDEX idx_appeals_user(user_id,appeal_id),
+ CONSTRAINT fk_appeals_user FOREIGN KEY(user_id) REFERENCES users(user_id),
+ CONSTRAINT fk_appeals_reviewer FOREIGN KEY(reviewed_by) REFERENCES users(user_id),
+ CONSTRAINT ck_appeals_status CHECK(status IN ('OPEN','IN_REVIEW','ACCEPTED','REJECTED'))
+);

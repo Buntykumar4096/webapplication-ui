@@ -58,9 +58,10 @@ public class AdminService {
         String select,source,where=" WHERE 1=1 ";
         switch(module){
             case "users":
-                select="u.user_id id,u.display_name name,u.email,u.mobile_no mobile,u.status,u.created_at createdAt,(SELECT COUNT(*) FROM properties p WHERE p.owner_user_id=u.user_id AND p.is_active=TRUE) listingCount";
+                select="u.user_id id,u.display_name name,u.email,u.mobile_no mobile,u.status,u.created_at createdAt,(SELECT COUNT(*) FROM suspension_appeals a WHERE a.user_id=u.user_id AND a.status IN ('OPEN','IN_REVIEW')) pendingAppeals,(SELECT COUNT(*) FROM properties p WHERE p.owner_user_id=u.user_id AND p.is_active=TRUE) listingCount";
                 source=" FROM users u";where+=" AND u.is_active=TRUE AND (u.display_name LIKE :search OR u.email LIKE :search OR u.mobile_no LIKE :search)";
-                if(!filter.isBlank()){where+=" AND u.status=:filter";p.addValue("filter",filter);}
+                if("PENDING_APPEAL".equals(filter))where+=" AND EXISTS (SELECT 1 FROM suspension_appeals a WHERE a.user_id=u.user_id AND a.status IN ('OPEN','IN_REVIEW'))";
+                else if(!filter.isBlank()){where+=" AND u.status=:filter";p.addValue("filter",filter);}
                 if("OWNER".equals(userType))where+=" AND EXISTS (SELECT 1 FROM properties p WHERE p.owner_user_id=u.user_id)";
                 if("SEEKER".equals(userType))where+=" AND NOT EXISTS (SELECT 1 FROM properties p WHERE p.owner_user_id=u.user_id)";
                 break;
@@ -94,6 +95,7 @@ public class AdminService {
             auth.require(actor,"USERS");
             var rows=repository.jdbc().queryForList("SELECT user_id id,display_name name,email,mobile_no mobile,status,block_reason blockReason,created_at createdAt,last_login_at lastLogin FROM users WHERE user_id=:id",p);
             if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);result.put("user",rows.get(0));
+            result.put("appeals",repository.jdbc().queryForList("SELECT appeal_id id,message,status,response,created_at createdAt FROM suspension_appeals WHERE user_id=:id ORDER BY appeal_id DESC LIMIT 20",p));
             result.put("listings",repository.jdbc().queryForList("SELECT property_id id,title,city,locality,status,moderation_status moderationStatus FROM properties WHERE owner_user_id=:id AND is_active=TRUE",p));
         }else if("listings".equals(module)){
             auth.require(actor,"LISTINGS");
@@ -114,6 +116,30 @@ public class AdminService {
         if(previous.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         repository.jdbc().update("UPDATE users SET status=:status,block_reason=:reason WHERE user_id=:id",p);
         repository.revoke(id);repository.audit(actor,blocked?"USER_BLOCKED":"USER_UNBLOCKED","users",id,previous.get(0),(String)p.get("status"),reason);
+    }
+    @Transactional
+    public void deleteListing(long actor,long id,String reason){
+        auth.require(actor,"LISTINGS");if(reason==null||reason.isBlank()||reason.length()>1000)throw bad("A deletion reason is required");
+        var p=Map.of("id",id,"actor",actor,"reason",reason);
+        var previous=repository.jdbc().queryForList("SELECT status FROM properties WHERE property_id=:id AND is_active=TRUE FOR UPDATE",p,String.class);
+        if(previous.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        repository.jdbc().update("UPDATE properties SET status='DELETED',is_active=FALSE,moderation_reason=:reason,updated_by_user_id=:actor WHERE property_id=:id",p);
+        repository.audit(actor,"LISTING_DELETED","properties",id,previous.get(0),"DELETED",reason);
+    }
+    @Transactional
+    public void reviewAppeal(long actor,long userId,long appealId,String status,String response){
+        auth.require(actor,"USERS");
+        if(!Set.of("IN_REVIEW","ACCEPTED","REJECTED").contains(status)||response==null||response.isBlank()||response.length()>1000)throw bad("Select a decision and provide a reply");
+        repository.lockAdministration();
+        // Use the same administration/account lock order as block().
+        var p=Map.of("id",userId,"appeal",appealId,"status",status,"response",response,"actor",actor);
+        if(repository.jdbc().queryForList("SELECT user_id FROM users WHERE user_id=:id FOR UPDATE",p,Long.class).isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        var previous=repository.jdbc().queryForList("SELECT status FROM suspension_appeals WHERE appeal_id=:appeal AND user_id=:id FOR UPDATE",p,String.class);
+        if(previous.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        if(!Set.of("OPEN","IN_REVIEW").contains(previous.get(0)))throw new ResponseStatusException(HttpStatus.CONFLICT,"This appeal has already been decided");
+        if(status.equals("ACCEPTED"))block(actor,userId,false,response);
+        repository.jdbc().update("UPDATE suspension_appeals SET status=:status,response=:response,reviewed_by=:actor WHERE appeal_id=:appeal",p);
+        repository.audit(actor,"USER_APPEAL_"+status,"users",userId,previous.get(0),status,response);
     }
     @Transactional
     public void moderate(long actor,long id,String next,String expected,String reason) {

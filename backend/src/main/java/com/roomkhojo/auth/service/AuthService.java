@@ -54,9 +54,11 @@ public class AuthService {
     public SessionTokens login(LoginRequest request) {
         UserRow user = repository.findByEmail(request.email().trim().toLowerCase(Locale.ROOT))
                 .orElseThrow(this::unauthorized);
-        if (!"ACTIVE".equals(user.status()) || !passwords.matches(request.password(), user.passwordHash())) {
+        if (!passwords.matches(request.password(), user.passwordHash())) {
             throw unauthorized();
         }
+        if ("BLOCKED".equals(user.status())) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your account is suspended. Open Suspension appeal on this page to view the reason and request a review.");
+        if (!"ACTIVE".equals(user.status())) throw unauthorized();
         repository.markLogin(user.id());
         audit.record(user.id(), "USER_LOGIN", "users", user.id(), "Successful login");
         return issueSession(user.id());

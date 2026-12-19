@@ -18,6 +18,8 @@ public class AdminController {
  public record Login(@NotBlank @Email @Size(max=254) String email,@NotBlank @Size(max=100) String password){}
  public record Verify(@NotBlank @Size(max=4096) String challenge,@Pattern(regexp="[0-9]{6}") String code){}
  public record Block(boolean blocked,@NotNull @Size(max=1000) String reason){}
+ public record Delete(@NotBlank @Size(max=1000) String reason){}
+ public record Appeal(@NotBlank String status,@NotBlank @Size(max=1000) String response){}
  public record Moderate(@NotBlank String status,@NotBlank String expectedStatus,@NotNull @Size(max=1000) String reason){}
  public record Report(@NotBlank String status,@NotNull @Size(max=2000) String remarks,@NotNull @Size(max=1000) String reason){}
  public record Create(@NotBlank @Size(max=100) String name,@NotBlank @Email @Size(max=254) String email,@NotNull Set<String> permissions){}
@@ -35,6 +37,8 @@ public class AdminController {
  @GetMapping("/{module:users|listings|reports|admins|logs}") public Map<String,Object> list(Authentication a,@PathVariable String module,@RequestParam(defaultValue="") String search,@RequestParam(defaultValue="") String status,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size,@RequestParam(defaultValue="") String type,@RequestParam(defaultValue="") String from,@RequestParam(defaultValue="") String to){return service.list(id(a),module,search,status,page,size,type,from,to);}
  @GetMapping("/{module:users|listings}/{target}") public Map<String,Object> detail(Authentication a,@PathVariable String module,@PathVariable long target){return service.detail(id(a),module,target);}
  @PostMapping("/users/{target}/status") public void block(Authentication a,@PathVariable long target,@Valid @RequestBody Block b){service.block(id(a),target,b.blocked(),b.reason());}
+ @PostMapping("/listings/{target}/delete") public void delete(Authentication a,@PathVariable long target,@Valid @RequestBody Delete b){service.deleteListing(id(a),target,b.reason());}
+ @PostMapping("/users/{target}/appeals/{appeal}") public void appeal(Authentication a,@PathVariable long target,@PathVariable long appeal,@Valid @RequestBody Appeal b){service.reviewAppeal(id(a),target,appeal,b.status(),b.response());}
  @PostMapping("/listings/{target}/moderation") public void moderate(Authentication a,@PathVariable long target,@Valid @RequestBody Moderate b){service.moderate(id(a),target,b.status(),b.expectedStatus(),b.reason());}
  @PostMapping("/reports/{target}/status") public void report(Authentication a,@PathVariable long target,@Valid @RequestBody Report b){service.report(id(a),target,b.status(),b.remarks(),b.reason());}
  @PostMapping("/admins") public Map<String,String> create(Authentication a,@Valid @RequestBody Create b){return Map.of("temporaryPassword",service.createAdmin(id(a),b.name(),b.email(),b.permissions()));}

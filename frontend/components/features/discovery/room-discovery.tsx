@@ -1,5 +1,6 @@
 "use client"
 
+import { CommunicationLinks } from "@/components/shared/communication-links"
 import { useT } from "@/components/shared/app-preferences"
 
 import Link from "next/link"
@@ -93,7 +94,12 @@ export default function RoomDiscovery() {
                 <ArrowRight className="hidden size-4 sm:block" />
               </Link>
             </Button>
-            {discovery.user && <UserAvatar user={discovery.user} />}
+            {discovery.user && (
+              <>
+                <CommunicationLinks />
+                <UserAvatar user={discovery.user} />
+              </>
+            )}
           </nav>
         </div>
       </header>

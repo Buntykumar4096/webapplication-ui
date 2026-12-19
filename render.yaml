@@ -36,3 +36,12 @@ services:
 
       - key: ADMIN_MFA_KEY
         sync: false
+
+      - key: COMMUNICATION_ALLOWED_ORIGINS
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false

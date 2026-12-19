@@ -9,18 +9,26 @@ export function useCurrentUser() {
   const [error, setError] = useState("")
   useEffect(() => {
     let active = true
-    currentUser()
-      .then((value) => {
-        if (active) setUser(value)
-      })
-      .catch(() => {
-        if (active)
-          setError("Unable to load your account. Please check the connection.")
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
+    function refresh() {
+      setLoading(true)
+      currentUser()
+        .then((value) => {
+          if (active) setUser(value)
+        })
+        .catch(() => {
+          if (active)
+            setError(
+              "Unable to load your account. Please check the connection."
+            )
+        })
+        .finally(() => {
+          if (active) setLoading(false)
+        })
+    }
+    refresh()
+    window.addEventListener("kamrawala-auth-changed", refresh)
     return () => {
+      window.removeEventListener("kamrawala-auth-changed", refresh)
       active = false
     }
   }, [])

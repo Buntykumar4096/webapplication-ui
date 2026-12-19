@@ -39,16 +39,16 @@ public class PropertyRepository {
                 .addValue("type", request.type().trim()).addValue("city", request.city().trim())
                 .addValue("locality", request.locality().trim()).addValue("rent", request.monthlyRentPaise())
                 .addValue("description", request.description() == null ? "" : request.description().trim())
-                .addValue("locationShared", request.locationShared()).addValue("latitude", request.latitude()).addValue("longitude", request.longitude())
+                .addValue("negotiable",request.negotiable()).addValue("locationShared", request.locationShared()).addValue("latitude", request.latitude()).addValue("longitude", request.longitude())
                 .addValue("address", request.address() == null ? null : request.address().trim()).addValue("pinCode", request.pinCode())
                 .addValue("phone", request.contactPhone() == null || request.contactPhone().isBlank() ? null : request.contactPhone())
                 .addValue("consent", request.contactPhone() != null && !request.contactPhone().isBlank() && request.contactConsent());
         KeyHolder keys = new GeneratedKeyHolder();
         jdbc.update("""
                 INSERT INTO properties(owner_user_id, title, category, city, locality, monthly_rent_paise,
-                                       description, latitude, longitude, contact_phone, contact_consent, created_by_user_id, updated_by_user_id, address, pin_code, moderation_status, location_shared)
+                                       description, latitude, longitude, contact_phone, contact_consent, created_by_user_id, updated_by_user_id, address, pin_code, moderation_status, location_shared, negotiable)
                 VALUES (:ownerId, :title, :type, :city, :locality, :rent,
-                        :description, :latitude, :longitude, :phone, :consent, :ownerId, :ownerId, :address, :pinCode, 'APPROVED', :locationShared)
+                        :description, :latitude, :longitude, :phone, :consent, :ownerId, :ownerId, :address, :pinCode, 'APPROVED', :locationShared, :negotiable)
                 """, parameters, keys, new String[] {"property_id"});
         return Objects.requireNonNull(keys.getKey()).longValue();
     }
@@ -133,7 +133,7 @@ public class PropertyRepository {
         // Fetch photo metadata only for the final page, then restore relevance order and distances.
         var photos=jdbc.query(SELECT_WITHOUT_DISTANCE+" FROM properties p WHERE p.property_id IN (:ids)",Map.of("ids",ids),mapper)
                 .stream().collect(java.util.stream.Collectors.toMap(PropertyResponse::id,java.util.function.Function.identity()));
-        return matches.stream().map(m->{var r=m.room();return new PropertyResponse(r.id(),r.title(),r.type(),r.city(),r.locality(),r.monthlyRentPaise(),r.description(),photos.get(r.id()).imageUrl(),r.distanceKm(),r.createdAt(),r.address(),r.pinCode(),r.status(),r.moderationStatus(),r.moderationReason(),r.latitude(),r.longitude(),r.locationShared());}).toList();
+        return matches.stream().map(m->{var r=m.room();return new PropertyResponse(r.id(),r.title(),r.type(),r.city(),r.locality(),r.monthlyRentPaise(),r.description(),photos.get(r.id()).imageUrl(),r.distanceKm(),r.createdAt(),r.address(),r.pinCode(),r.status(),r.moderationStatus(),r.moderationReason(),r.latitude(),r.longitude(),r.locationShared(),r.negotiable());}).toList();
     }
 
     public Optional<PropertyResponse> findPublished(long id) {
@@ -172,7 +172,7 @@ public class PropertyRepository {
                 Map.of("id", id, "owner", ownerId), (rs, row) -> new PropertyCreateRequest(
                         rs.getString("title"), rs.getString("category"), rs.getString("city"), rs.getString("locality"),
                         rs.getLong("monthly_rent_paise"), rs.getString("description"), rs.getBigDecimal("latitude"), rs.getBigDecimal("longitude"),
-                        rs.getString("contact_phone"), rs.getBoolean("contact_consent"), rs.getString("address"), rs.getString("pin_code"), rs.getBoolean("location_shared")))
+                        rs.getString("contact_phone"), rs.getBoolean("contact_consent"), rs.getString("address"), rs.getString("pin_code"), rs.getBoolean("location_shared"),rs.getBoolean("negotiable")))
                 .stream().findFirst();
     }
 
@@ -185,12 +185,12 @@ public class PropertyRepository {
                 .addValue("title", request.title().trim()).addValue("category", request.type()).addValue("city", request.city().trim())
                 .addValue("locality", request.locality().trim()).addValue("rent", request.monthlyRentPaise())
                 .addValue("description", request.description() == null ? "" : request.description().trim())
-                .addValue("locationShared", request.locationShared()).addValue("latitude", request.latitude()).addValue("longitude", request.longitude()).addValue("address", request.address())
+                .addValue("negotiable",request.negotiable()).addValue("locationShared", request.locationShared()).addValue("latitude", request.latitude()).addValue("longitude", request.longitude()).addValue("address", request.address())
                 .addValue("pin", request.pinCode()).addValue("phone", request.contactPhone() == null || request.contactPhone().isBlank() ? null : request.contactPhone())
                 .addValue("consent", request.contactPhone() != null && !request.contactPhone().isBlank() && request.contactConsent());
         jdbc.update("""
                 UPDATE properties SET title=:title, category=:category, city=:city, locality=:locality, monthly_rent_paise=:rent,
-                description=:description, location_shared=:locationShared, latitude=:latitude, longitude=:longitude, address=:address, pin_code=:pin,
+                description=:description, negotiable=:negotiable, location_shared=:locationShared, latitude=:latitude, longitude=:longitude, address=:address, pin_code=:pin,
                 contact_phone=:phone, contact_consent=:consent, updated_by_user_id=:owner, moderation_reason=CASE WHEN moderation_status IN ('REJECTED','UNPUBLISHED') THEN moderation_reason ELSE NULL END, moderation_status=CASE WHEN moderation_status IN ('REJECTED','UNPUBLISHED') THEN moderation_status ELSE 'APPROVED' END
                 WHERE property_id=:id AND owner_user_id=:owner AND is_active=TRUE
                 """, parameters);

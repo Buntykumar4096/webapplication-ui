@@ -24,7 +24,11 @@ public record PropertyCreateRequest(
         @Pattern(regexp = "(?:[0-9]{10})?") String contactPhone,
         boolean contactConsent,
         @Size(max = 300) String address,
-        @Pattern(regexp = "[1-9][0-9]{5}", message = "Enter a valid 6-digit PIN code") String pinCode, boolean locationShared) {
+        @Pattern(regexp = "[1-9][0-9]{5}", message = "Enter a valid 6-digit PIN code") String pinCode, boolean locationShared, boolean negotiable) {
+
+    public PropertyCreateRequest(String title,String type,String city,String locality,Long rent,String description,BigDecimal latitude,BigDecimal longitude,String phone,boolean consent,String address,String pinCode,boolean shared) {
+        this(title,type,city,locality,rent,description,latitude,longitude,phone,consent,address,pinCode,shared,false);
+    }
 
     public PropertyCreateRequest(String title,String type,String city,String locality,Long rent,String description,BigDecimal latitude,BigDecimal longitude,String phone,boolean consent,String address,String pinCode) {
         this(title,type,city,locality,rent,description,latitude,longitude,phone,consent,address,pinCode,false);

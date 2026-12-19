@@ -2,6 +2,7 @@
 
 import { useT } from "@/components/shared/app-preferences"
 
+import { ChatOwner } from "@/components/features/communication/chat-owner"
 import Link from "next/link"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -102,6 +103,16 @@ export function RoomDetails({
           </section>
         )}
         <div className="grid gap-3">
+          <p className="text-sm">
+            {room.negotiable
+              ? "Negotiable rent / बातचीत संभव"
+              : "Fixed rent / तय किराया"}
+          </p>
+          <ChatOwner
+            roomId={room.id}
+            loggedIn={!!user}
+            negotiable={room.negotiable === true}
+          />
           {phone ? (
             <Button asChild size="lg">
               <a href={`tel:${phone}`}>

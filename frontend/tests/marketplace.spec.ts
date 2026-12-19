@@ -65,9 +65,7 @@ async function signUp(page: Page, name: string, email: string) {
   await page.getByLabel("Password", { exact: true }).fill(password)
   await page.getByRole("button", { name: "Create account" }).click()
   await expect(page).toHaveURL("http://127.0.0.1:3100/")
-  await expect(
-    page.getByRole("link", { name: "My profile", exact: true })
-  ).toBeVisible()
+  await expect(page.getByRole("link", { name: /^My profile:/ })).toBeVisible()
 }
 
 test.afterAll(() => {
@@ -80,7 +78,7 @@ test.afterAll(() => {
     .split(/\r?\n/)
     .filter(Boolean)
   mysql(
-    `DELETE FROM audit_logs WHERE user_id IN (${userIds}); DELETE FROM saved_properties WHERE user_id IN (${userIds}) OR property_id IN (${roomIds}); DELETE FROM property_images WHERE property_id IN (${roomIds}); DELETE FROM properties WHERE owner_user_id IN (${userIds}); DELETE FROM refresh_tokens WHERE user_id IN (${userIds}); DELETE FROM user_roles WHERE user_id IN (${userIds}); DELETE FROM users WHERE email IN (${emails});`
+    `DELETE FROM communication_tickets WHERE user_id IN (${userIds}); DELETE FROM communication_preferences WHERE user_id IN (${userIds}); DELETE FROM audit_logs WHERE user_id IN (${userIds}); DELETE FROM saved_properties WHERE user_id IN (${userIds}) OR property_id IN (${roomIds}); DELETE FROM property_images WHERE property_id IN (${roomIds}); DELETE FROM properties WHERE owner_user_id IN (${userIds}); DELETE FROM refresh_tokens WHERE user_id IN (${userIds}); DELETE FROM user_roles WHERE user_id IN (${userIds}); DELETE FROM users WHERE email IN (${emails});`
   )
   for (const key of keys) {
     if (!/^[0-9a-f-]{36}\.jpg$/.test(key))
@@ -96,6 +94,17 @@ test("owner and tenant workflows survive the frontend migration", async ({
   const consoleErrors: string[] = []
   page.on("pageerror", (error) => consoleErrors.push(error.message))
   await signUp(page, "Test Owner", ownerEmail)
+  await page.route("**/api/v1/locations/reverse?*", (r) =>
+    r.fulfill({
+      json: {
+        city: "E2E Patna",
+        locality: "Test Area",
+        address: "Test Area, E2E Patna",
+        pinCode: "800001",
+        searchLocation: "E2E Patna,Test Area",
+      },
+    })
+  )
   await page.goto("/list-room")
   await page.getByLabel("Room photos").setInputFiles({
     name: "room.png",
@@ -116,9 +125,10 @@ test("owner and tenant workflows survive the frontend migration", async ({
     "Refresh live location"
   )
   await page.getByLabel("Your mobile number").fill("9000000000")
-  await page.getByRole("checkbox").check()
+  await page.getByRole("checkbox", { name: /Share this room map/ }).check()
+  await page.getByRole("checkbox", { name: /Allow logged-in users/ }).check()
   await page
-    .getByLabel("A little more about the room")
+    .getByLabel("Owner note (optional)")
     .fill("A test listing created during frontend verification.")
   await page.screenshot({
     path: testInfo.outputPath("owner-form.png"),
@@ -126,14 +136,14 @@ test("owner and tenant workflows survive the frontend migration", async ({
   })
   await page.getByRole("button", { name: "Add room", exact: true }).click()
   await expect(
-    page.getByRole("heading", { name: "Your room is ready to find." })
+    page.getByRole("heading", { name: "Your room is now listed." })
   ).toBeVisible()
   await page.getByRole("link", { name: "My rooms", exact: true }).click()
   await expect(
-    page.getByRole("heading", { name: title, exact: true })
+    page.getByRole("button", { name: title, exact: true })
   ).toBeVisible()
   const photo = page.getByRole("img", { name: title, exact: true })
-  await expect(photo).toHaveAttribute("src", /\/api\/v1\/properties\/images\//)
+  await expect(photo).toHaveAttribute("src", /^blob:/)
   expect(
     await photo.evaluate(
       (image) =>
@@ -170,7 +180,7 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await page.getByLabel("Monthly budget").fill("7000")
   await page.getByRole("button", { name: "Search rooms", exact: true }).click()
   await expect(
-    page.getByRole("button", { name: title, exact: true })
+    page.getByRole("button", { name: `View ${title}`, exact: true })
   ).toBeVisible()
   await page
     .getByRole("button", { name: "Search near me", exact: true })
@@ -180,7 +190,7 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await expect(
     page.getByRole("button", { name: `Unsave ${title}`, exact: true })
   ).toHaveAttribute("aria-pressed", "true")
-  await page.getByRole("button", { name: title, exact: true }).click()
+  await page.getByRole("button", { name: `View ${title}`, exact: true }).click()
   await expect(page.getByRole("dialog")).toBeVisible()
   await page.getByRole("button", { name: "Show owner contact" }).click()
   await expect(
@@ -195,14 +205,14 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await page.reload()
   await page.getByRole("button", { name: /Saved \(1\)/ }).click()
   await expect(
-    page.getByRole("button", { name: title, exact: true })
+    page.getByRole("button", { name: `View ${title}`, exact: true })
   ).toBeVisible()
 
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(
     page
       .getByRole("navigation", { name: "Main navigation" })
-      .getByRole("link", { name: "My profile", exact: true })
+      .getByRole("link", { name: /^My profile:/ })
   ).toBeVisible()
   await expect(
     page.locator("footer").getByRole("button", { name: "Log out", exact: true })
@@ -230,7 +240,7 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await expect(page).toHaveURL("http://127.0.0.1:3100/")
   await page.goto("/profile")
   await expect(
-    page.getByRole("heading", { name: title, exact: true })
+    page.getByRole("button", { name: title, exact: true })
   ).toBeVisible()
   await context.clearPermissions()
   const ownerId = `SELECT user_id FROM users WHERE email = '${ownerEmail}'`
@@ -269,7 +279,7 @@ test("owner and tenant workflows survive the frontend migration", async ({
 
   await page.getByRole("button", { name: "Add room", exact: true }).click()
   await expect(
-    page.getByRole("heading", { name: "Your room is ready to find." })
+    page.getByRole("heading", { name: "Your room is now listed." })
   ).toBeVisible()
   expect(
     mysql(`SELECT COUNT(*) FROM properties WHERE owner_user_id IN (${ownerId})
@@ -280,10 +290,10 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await page.getByLabel("City or locality").fill("Jamui")
   await page.getByRole("button", { name: "Search rooms", exact: true }).click()
   await expect(
-    page.getByRole("button", { name: `${title} manual`, exact: true })
+    page.getByRole("button", { name: `View ${title} manual`, exact: true })
   ).toBeVisible()
   await page
-    .getByRole("button", { name: `${title} manual`, exact: true })
+    .getByRole("button", { name: `View ${title} manual`, exact: true })
     .click()
   await expect(page.getByRole("dialog")).toContainText(
     "House 12, Main Road, Simaria"
@@ -309,7 +319,7 @@ test("owner and tenant workflows survive the frontend migration", async ({
     page.getByRole("status", { name: "Nearby search location" })
   ).toContainText("Simaria, Jamui, Bihar")
   await expect(
-    page.getByRole("button", { name: `${title} manual`, exact: true })
+    page.getByRole("button", { name: `View ${title} manual`, exact: true })
   ).toBeVisible()
   await page.getByRole("button", { name: "Log out", exact: true }).click()
   await expect(
