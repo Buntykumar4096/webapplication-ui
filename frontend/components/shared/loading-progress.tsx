@@ -74,7 +74,7 @@ export function LoadingProgress() {
       </Suspense>
       {progress.visible && (
         <div
-          className="pointer-events-none fixed inset-0 z-[90] grid place-items-center bg-black/20 p-4"
+          className="pointer-events-none fixed inset-0 z-[90] grid place-items-center p-4"
           data-testid="loading-progress"
         >
           <div
@@ -88,7 +88,7 @@ export function LoadingProgress() {
                 ? "100%"
                 : progress.value + "% " + t("estimated")
             }
-            className="flex w-64 max-w-full flex-col items-center rounded-3xl border border-emerald-300/20 bg-[#03100e]/95 px-5 py-6 text-center text-[#62edd0] shadow-2xl sm:w-72"
+            className="text-center text-primary dark:text-[#62edd0]"
           >
             <div className="relative size-48 sm:size-52">
               <svg
@@ -137,20 +137,12 @@ export function LoadingProgress() {
                   {progress.value}%
                 </span>
                 {progress.value !== 100 && (
-                  <span className="text-[10px] text-emerald-100/60">
+                  <span className="text-[10px] text-primary/70 dark:text-emerald-100/70">
                     {t("estimated")}
                   </span>
                 )}
               </div>
             </div>
-            <p className="mt-3 text-sm font-medium text-emerald-50">
-              {t(progress.label)}
-            </p>
-            {progress.slow && (
-              <p className="mt-2 text-xs text-emerald-100/70">
-                {t("Taking a little longer. Please wait\u2026")}
-              </p>
-            )}
           </div>
         </div>
       )}
