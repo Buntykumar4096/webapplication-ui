@@ -1,3 +1,4 @@
+import { LoadingProgress } from "@/components/shared/loading-progress"
 import { CommunicationProvider } from "@/components/shared/communication-provider"
 import { PwaControls } from "@/components/shared/pwa-controls"
 import type { Metadata, Viewport } from "next"
@@ -18,6 +19,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <AppPreferences>
+          <LoadingProgress />
           <CommunicationProvider>
             {children}
             <PwaControls />

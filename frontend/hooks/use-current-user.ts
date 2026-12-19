@@ -1,36 +1,32 @@
 "use client"
-import { useEffect, useState } from "react"
-import { currentUser } from "@/lib/auth/auth-api"
-import type { User } from "@/types"
+import { useEffect, useSyncExternalStore } from "react"
+import {
+  accountSnapshot,
+  serverAccountSnapshot,
+  subscribeAccount,
+  loadAccount,
+  resetAccount,
+} from "@/lib/auth/session"
+import { useLoadingProgress } from "@/components/shared/loading-progress"
 
 export function useCurrentUser() {
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState("")
+  const account = useSyncExternalStore(
+    subscribeAccount,
+    accountSnapshot,
+    serverAccountSnapshot
+  )
+  useLoadingProgress(account.loading, "Loading your account…")
   useEffect(() => {
-    let active = true
-    function refresh() {
-      setLoading(true)
-      currentUser()
-        .then((value) => {
-          if (active) setUser(value)
-        })
-        .catch(() => {
-          if (active)
-            setError(
-              "Unable to load your account. Please check the connection."
-            )
-        })
-        .finally(() => {
-          if (active) setLoading(false)
-        })
+    void loadAccount().catch(() => {})
+    const visible = () => {
+      if (document.visibilityState === "visible")
+        void loadAccount().catch(() => {})
     }
-    refresh()
-    window.addEventListener("kamrawala-auth-changed", refresh)
-    return () => {
-      window.removeEventListener("kamrawala-auth-changed", refresh)
-      active = false
-    }
+    document.addEventListener("visibilitychange", visible)
+    return () => document.removeEventListener("visibilitychange", visible)
   }, [])
-  return { user, setUser, loading, error }
+  return {
+    ...account,
+    setUser: (user: typeof account.user) => resetAccount(user, true),
+  }
 }

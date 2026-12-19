@@ -1,5 +1,8 @@
+"use client"
+import { useLoadingProgress } from "@/components/shared/loading-progress"
 import { Brand } from "@/components/shell/brand"
 export default function Loading() {
+  useLoadingProgress(true)
   return (
     <main
       role="status"

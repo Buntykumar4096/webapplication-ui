@@ -2,8 +2,9 @@
 
 import { useT } from "@/components/shared/app-preferences"
 
+import { useLoadingProgress } from "@/components/shared/loading-progress"
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight, Eye, EyeOff } from "lucide-react"
 import { usePreferences } from "@/components/shared/app-preferences"
@@ -38,6 +39,10 @@ export default function AccountForm() {
   const [error, setError] = useState("")
   const [suspended, setSuspended] = useState(false)
   const [busy, setBusy] = useState(false)
+  useLoadingProgress(busy, register ? "Creating your account…" : "Signing in…")
+  useEffect(() => {
+    router.prefetch("/")
+  }, [router])
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return

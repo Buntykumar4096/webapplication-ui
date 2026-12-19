@@ -1,5 +1,6 @@
 "use client"
 
+import { useLoadingProgress } from "@/components/shared/loading-progress"
 import { useEffect, useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { api } from "@/lib/api"
@@ -24,6 +25,7 @@ export function RoomGallery({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  useLoadingProgress(loading, "Loading photos…")
   useEffect(() => {
     const controller = new AbortController()
     api(

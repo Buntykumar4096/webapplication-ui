@@ -10,6 +10,13 @@ The application uses authenticated room-specific messaging. Rent is discussed di
 - Room highlights are optional multi-select badges, including Negotiable as a label only. V15 persists the selected labels and carries forward existing owner-selected Negotiable labels. No badge is mandatory or selected for a new listing.
 - New structured rent-offer requests return HTTP 410, directing outdated clients to chat. Existing offer records remain readable as previous discussions until normal retention cleanup; no new form, acceptance control, or offer-alert preference is exposed.
 
+## Account loading and navigation
+
+- Account identity is shared between the header, pages and communication provider. In-flight reads are deduplicated and reused for 30 seconds in client memory only; no user profile or token is persisted to browser storage. Server authorization remains enforced on every protected request. Login/logout and rejected refresh sessions invalidate the shared snapshot immediately.
+- Login can return the safe user DTO with the access token, avoiding a separate /auth/me round trip. Older responses still use a single shared profile read. Pending refresh requests settle before switching sessions.
+- Notification binding reuses the existing worker instead of registering it again during sign-in. Logout no longer waits indefinitely for a service worker that does not exist.
+- The non-blocking 1-100 indicator is estimated, capped at 95 while work is pending, and completes only when tracked work finishes. Reduced motion is respected; no minimum loading delay is imposed. Main API connection requests time out after 150 seconds, allowing time for a sleeping free server to start. Free hosting cold starts can still delay the first request.
+
 ## Architecture and security
 
 - V14 adds the negotiable column and JDBC communication tables; previous migrations and listing data remain intact.

@@ -4,19 +4,25 @@ export async function registration() {
     throw new Error("This browser does not support app notifications.")
   return navigator.serviceWorker.register("/sw.js", { scope: "/" })
 }
-async function bind(value: string | null) {
-  const r = await registration()
+async function bind(
+  value: string | null,
+  existing?: ServiceWorkerRegistration
+) {
+  const r = existing || (await registration())
   const worker = r.active || r.waiting || r.installing
   if (!worker) return
   await new Promise<void>((resolve, reject) => {
     const channel = new MessageChannel()
-    channel.port1.onmessage = () => resolve()
+    const timer = setTimeout(() => {
+      channel.port1.close()
+      reject(new Error("Could not secure notification binding. Try again."))
+    }, 5000)
+    channel.port1.onmessage = () => {
+      clearTimeout(timer)
+      channel.port1.close()
+      resolve()
+    }
     worker.postMessage({ type: "BIND_PUSH", value }, [channel.port2])
-    setTimeout(
-      () =>
-        reject(new Error("Could not secure notification binding. Try again.")),
-      5000
-    )
   })
 }
 export async function enablePush() {
@@ -57,8 +63,9 @@ export async function enablePush() {
 }
 export async function disablePush() {
   if (!("serviceWorker" in navigator)) return
-  await bind(null)
-  const r = await navigator.serviceWorker.ready
+  const r = await navigator.serviceWorker.getRegistration()
+  if (!r) return
+  await bind(null, r)
   const subscription = await r.pushManager.getSubscription()
   if (subscription) {
     try {
@@ -71,7 +78,7 @@ export async function disablePush() {
 export async function clearPushBinding() {
   if ("serviceWorker" in navigator) {
     const r = await navigator.serviceWorker.getRegistration()
-    if (r) await bind(null)
+    if (r) await bind(null, r)
   }
 }
 

@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useLoadingProgress } from "@/components/shared/loading-progress"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import { useSearchParams } from "next/navigation"
@@ -69,6 +70,7 @@ export function Messages() {
     connection = useCommunication(),
     params = useSearchParams(),
     active = Number(params.get("conversation")) || 0
+  const [inboxLoading, setInboxLoading] = useState(true)
   const [inbox, setInbox] = useState<Conversation[]>([]),
     [thread, setThread] = useState<Thread | null>(null),
     [search, setSearch] = useState(""),
@@ -88,6 +90,10 @@ export function Messages() {
       undefined
     ),
     bottom = useRef<HTMLDivElement>(null)
+  useLoadingProgress(
+    loading || (!!user && (inboxLoading || (!!active && !thread && !error))),
+    "Loading messages…"
+  )
   const { subscribe, view } = connection
   const userId = user?.id
   const requestedRoom = Number(params.get("room"))
@@ -138,6 +144,9 @@ export function Messages() {
       })
       .catch((e) => {
         if (!cancelled) setError(e.message)
+      })
+      .finally(() => {
+        if (!cancelled) setInboxLoading(false)
       })
     return () => {
       cancelled = true

@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { useLoadingProgress } from "@/components/shared/loading-progress"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -47,6 +48,10 @@ export function PublicRoom({ id }: { id: number }) {
   const [attempt, setAttempt] = useState(0)
   const [saved, setSavedState] = useState(false)
   const recorded = useRef<number | null>(null)
+  useLoadingProgress(
+    account.loading || (!!account.user && loading),
+    "Loading room details…"
+  )
   useEffect(() => {
     if (account.loading || !userId) return
     const controller = new AbortController()

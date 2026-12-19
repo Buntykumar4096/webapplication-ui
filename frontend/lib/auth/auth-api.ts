@@ -1,15 +1,23 @@
-import { api, ApiError, setAccessToken } from "@/lib/api"
 import type { User } from "@/types"
+import { api, setAccessToken, settleSessionRefresh } from "@/lib/api"
+import { loadAccount, resetAccount } from "./session"
+import { clearPushBinding, disablePush } from "@/lib/pwa"
 
 export async function login(email: string, password: string) {
-  const { clearPushBinding } = await import("@/lib/pwa")
-  await clearPushBinding().catch(() => {})
+  await Promise.all([
+    clearPushBinding().catch(() => {}),
+    settleSessionRefresh(),
+  ])
   const response = await api("/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: email.trim(), password }),
   })
-  setAccessToken((await response.json()).accessToken)
+  const data: { accessToken: string; user?: User | null } =
+    await response.json()
+  setAccessToken(data.accessToken)
+  resetAccount(data.user || null, !!data.user)
+  if (!data.user) void loadAccount().catch(() => {})
   window.dispatchEvent(new Event("kamrawala-auth-changed"))
 }
 export async function signup(name: string, email: string, password: string) {
@@ -20,22 +28,12 @@ export async function signup(name: string, email: string, password: string) {
   })
   await login(email, password)
 }
-export async function currentUser(): Promise<User | null> {
-  try {
-    return await (await api("/auth/me", {}, true)).json()
-  } catch (error) {
-    if (
-      error instanceof ApiError &&
-      (error.status === 401 || error.status === 403)
-    )
-      return null
-    throw error
-  }
-}
+export const currentUser = loadAccount
 export async function logout() {
-  const { disablePush } = await import("@/lib/pwa")
+  await settleSessionRefresh()
   await disablePush().catch(() => {})
   await api("/auth/logout", { method: "POST" })
   setAccessToken(null)
+  resetAccount(null, true)
   window.dispatchEvent(new Event("kamrawala-auth-changed"))
 }

@@ -3,6 +3,7 @@
 import { CommunicationLinks } from "@/components/shared/communication-links"
 import { useT } from "@/components/shared/app-preferences"
 
+import { useLoadingProgress } from "@/components/shared/loading-progress"
 import Link from "next/link"
 import { useState } from "react"
 import {
@@ -42,6 +43,13 @@ export default function RoomDiscovery() {
   const { notify } = usePreferences()
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState("")
+  useLoadingProgress(
+    discovery.loading ||
+      discovery.locating ||
+      discovery.addressLoading ||
+      loggingOut,
+    "Finding rooms…"
+  )
   async function signOut() {
     setLoggingOut(true)
     setLogoutError("")

@@ -1,4 +1,5 @@
 "use client"
+import { useLoadingProgress } from "@/components/shared/loading-progress"
 import { useState, useEffect, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { Eye, EyeOff, ShieldCheck, ArrowRight } from "lucide-react"
@@ -56,6 +57,7 @@ export function AdminLogin({
   }, [challenge])
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
+  useLoadingProgress(busy, "Signing in…")
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true)

@@ -2,6 +2,7 @@
 
 import { useT } from "@/components/shared/app-preferences"
 
+import { useLoadingProgress } from "@/components/shared/loading-progress"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -37,6 +38,10 @@ export default function OwnerProfile() {
   const [pendingDelete, setPendingDelete] = useState<Room | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
   const [notice, setNotice] = useState("")
+  useLoadingProgress(
+    account.loading || (!!account.user && loading) || loggingOut,
+    "Loading your rooms…"
+  )
   async function changeAvailability(room: Room) {
     setBusyId(room.id)
     setError("")

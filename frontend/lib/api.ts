@@ -8,40 +8,103 @@ export class ApiError extends Error {
   }
 }
 
+let tokenVersion = 0
 let accessToken: string | null = null
 let pendingRefresh: Promise<boolean> | null = null
 
 export function setAccessToken(value: string | null) {
   accessToken = value
+  tokenVersion++
+}
+
+function requestSignal(signal?: AbortSignal | null) {
+  const timer = new AbortController()
+  const timeout = setTimeout(
+    () => timer.abort(new DOMException("Request timed out", "TimeoutError")),
+    150_000
+  )
+  const controller = new AbortController()
+  const signals = [signal, timer.signal].filter(
+    (value): value is AbortSignal => !!value
+  )
+  const cleanup = () => {
+    clearTimeout(timeout)
+    for (const source of signals) source.removeEventListener("abort", abort)
+  }
+  const abort = () => {
+    const source = signals.find((value) => value.aborted)
+    controller.abort(source?.reason)
+    cleanup()
+  }
+  for (const source of signals) {
+    if (source.aborted) {
+      abort()
+      break
+    }
+    source.addEventListener("abort", abort, { once: true })
+  }
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      clearTimeout(timeout)
+      timer.signal.removeEventListener("abort", abort)
+    },
+  }
 }
 
 async function request(path: string, options: RequestInit = {}) {
   const headers = new Headers(options.headers)
   headers.set("X-Requested-With", "RoomKhojo")
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`)
-  return fetch(`/api/v1${path}`, {
-    ...options,
-    headers,
-    credentials: "same-origin",
-    cache: "no-store",
-  })
+  const deadline = requestSignal(options.signal)
+  try {
+    return await fetch(`/api/v1${path}`, {
+      ...options,
+      headers,
+      credentials: "same-origin",
+      cache: "no-store",
+      signal: deadline.signal,
+    })
+  } catch (error) {
+    if (options.signal?.aborted) throw error
+    if (error instanceof DOMException && error.name === "TimeoutError")
+      throw new ApiError(
+        "The server is taking too long. Please try again shortly.",
+        408
+      )
+    throw new ApiError("Check your internet connection and try again.", 0)
+  } finally {
+    deadline.cleanup()
+  }
 }
 
 async function refreshSession() {
   if (!pendingRefresh) {
+    const version = tokenVersion
     pendingRefresh = (async () => {
       const response = await request("/auth/refresh", { method: "POST" })
+      if (version !== tokenVersion) return !!accessToken
       if (!response.ok) {
         accessToken = null
+        tokenVersion++
+        if (typeof window !== "undefined")
+          window.dispatchEvent(new Event("kamrawala-session-expired"))
         return false
       }
-      accessToken = (await response.json()).accessToken
+      const data = await response.json()
+      if (version !== tokenVersion) return !!accessToken
+      accessToken = data.accessToken
+      tokenVersion++
       return true
     })().finally(() => {
       pendingRefresh = null
     })
   }
   return pendingRefresh
+}
+
+export async function settleSessionRefresh() {
+  await pendingRefresh?.catch(() => {})
 }
 
 export async function api(

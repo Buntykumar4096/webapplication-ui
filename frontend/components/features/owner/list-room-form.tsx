@@ -2,6 +2,7 @@
 
 import { useT } from "@/components/shared/app-preferences"
 
+import { useLoadingProgress } from "@/components/shared/loading-progress"
 import Link from "next/link"
 import { useState } from "react"
 import { RoomMapPicker } from "./room-map-picker"
@@ -30,6 +31,12 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
 
   const listing = useListRoom(editId)
   const [choosingLocation, setChoosingLocation] = useState(false)
+  useLoadingProgress(
+    listing.loading ||
+      (!!listing.user && listing.editLoading) ||
+      listing.saving,
+    listing.saving ? "Saving your room…" : "Loading room details…"
+  )
   if (editId && listing.user && (listing.editLoading || !listing.editReady))
     return (
       <main className="min-h-screen">
