@@ -185,13 +185,13 @@ test("login resumes negotiation for the clicked ad without asking for an ID", as
   await expect(page.getByRole("form", { name: "Rent offer" })).toBeVisible()
   expect(f.started).toEqual([62])
 })
-test("fixed rent stays explicit and never enables an unauthorized offer", async ({
+test("non-negotiable ads omit the fixed rent label and offer action", async ({
   page,
 }) => {
   await fixture(page)
   await ads(page)
   const card = page.getByRole("article", { name: fixed.title })
-  await expect(card.getByText("Fixed rent", { exact: true })).toBeVisible()
+  await expect(card.getByText("Fixed rent", { exact: true })).toHaveCount(0)
   await expect(
     card.getByRole("button", { name: "Negotiate rent" })
   ).toHaveCount(0)

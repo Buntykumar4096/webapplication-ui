@@ -61,7 +61,7 @@ export function ChatOwner({
     queueMicrotask(() => void start(intent === "negotiate", true))
   }, [loggedIn, available, intent, negotiable, start])
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className={negotiable ? "grid grid-cols-2 gap-2" : "grid gap-2"}>
       <Button
         className="h-11 min-w-0 gap-1.5 px-2 text-sm"
         variant="outline"
@@ -72,7 +72,7 @@ export function ChatOwner({
         <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
         {t("Message")}
       </Button>
-      {negotiable ? (
+      {negotiable && (
         <Button
           className="h-11 min-w-0 gap-1.5 px-2 text-sm"
           disabled={busy || !available}
@@ -82,10 +82,6 @@ export function ChatOwner({
           <IndianRupee className="size-4 shrink-0" aria-hidden="true" />
           {t("Negotiate")}
         </Button>
-      ) : (
-        <span className="flex min-h-11 items-center justify-center rounded-md border border-border bg-muted px-2 text-center text-sm font-semibold text-muted-foreground">
-          {t("Fixed rent")}
-        </span>
       )}
       {error && (
         <p role="alert" className="col-span-2 text-sm text-destructive">

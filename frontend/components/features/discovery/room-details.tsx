@@ -64,9 +64,6 @@ export function RoomDetails({
           aria-label={t("Contact owner")}
           className="mb-6 rounded-xl border border-primary/30 bg-primary/5 p-4"
         >
-          <p className="mb-3 font-semibold text-primary">
-            {t(room.negotiable ? "Negotiable rent" : "Fixed rent")}
-          </p>
           <ChatOwner
             key={room.id}
             roomId={room.id}
