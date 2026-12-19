@@ -204,6 +204,7 @@ test("forgot password validates OTP, confirms password and uses one-time authori
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto("/account")
   await page.getByRole("link", { name: "Forgot password?" }).click()
+  await page.waitForLoadState("networkidle")
   await page.getByLabel("Email address").fill(profile.email)
   await page
     .getByRole("button", { name: "Send verification code", exact: true })
