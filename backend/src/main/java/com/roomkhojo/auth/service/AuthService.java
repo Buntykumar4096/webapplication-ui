@@ -61,7 +61,9 @@ public class AuthService {
         if (!"ACTIVE".equals(user.status())) throw unauthorized();
         repository.markLogin(user.id());
         audit.record(user.id(), "USER_LOGIN", "users", user.id(), "Successful login");
-        return issueSession(user.id());
+        SessionTokens session = issueSession(user.id());
+        return new SessionTokens(session.accessToken(), session.refreshToken(),
+                new AuthenticatedUserResponse(user.id(), user.name(), user.email(), repository.findRoles(user.id())));
     }
 
     @Transactional
@@ -102,6 +104,7 @@ public class AuthService {
         return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
     }
 
-    public record SessionTokens(String accessToken, String refreshToken) {
+    public record SessionTokens(String accessToken, String refreshToken, AuthenticatedUserResponse user) {
+        public SessionTokens(String accessToken, String refreshToken) { this(accessToken, refreshToken, null); }
     }
 }

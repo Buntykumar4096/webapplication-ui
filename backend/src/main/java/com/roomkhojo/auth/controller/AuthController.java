@@ -66,7 +66,7 @@ public class AuthController {
 
     private AuthenticationTokenResponse sessionResponse(SessionTokens session, HttpServletResponse response) {
         setCookie(response, session.refreshToken(), AuthService.REFRESH_MAX_AGE_SECONDS);
-        return new AuthenticationTokenResponse(session.accessToken());
+        return new AuthenticationTokenResponse(session.accessToken(), session.user());
     }
 
     private void setCookie(HttpServletResponse response, String value, long maxAge) {
