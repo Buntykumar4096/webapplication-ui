@@ -138,9 +138,6 @@ export default function RoomDiscovery() {
                 {t("feels right for you.")}
               </span>
             </h1>
-            <p className="mt-5 max-w-md text-base leading-relaxed text-muted-foreground">
-              {t("Explore affordable rooms, PGs and flats for your next move.")}
-            </p>
           </div>
           <RoomImage
             src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1200&q=85"
@@ -168,7 +165,6 @@ export default function RoomDiscovery() {
                   <Input
                     id="search-location"
                     className="h-12 pl-9 text-base"
-                    placeholder={t("City, locality, landmark or state")}
                     value={discovery.form.location}
                     onChange={(event) =>
                       discovery.changeLocation(event.target.value)
@@ -185,7 +181,6 @@ export default function RoomDiscovery() {
                   step="1"
                   inputMode="numeric"
                   list="budget-options"
-                  placeholder={t("Any budget")}
                   value={discovery.form.budget}
                   onChange={(event) =>
                     discovery.setForm({
@@ -204,7 +199,6 @@ export default function RoomDiscovery() {
                 <SelectField
                   id="search-type"
                   value={discovery.form.type}
-                  placeholder={t("Any room type")}
                   onValueChange={(value) =>
                     discovery.setForm({
                       ...discovery.form,
@@ -242,7 +236,6 @@ export default function RoomDiscovery() {
                   id="search-radius"
                   value={discovery.radius}
                   onValueChange={discovery.changeRadius}
-                  placeholder={t("Radius")}
                   options={radiusOptions}
                   className="h-10 w-48"
                 />
@@ -260,14 +253,7 @@ export default function RoomDiscovery() {
             discovery.showSaved ? t("Your saved rooms") : t("Available rooms")
           }
         />
-        {!discovery.showSaved && !discovery.hasLocation && (
-          <p
-            role="status"
-            className="mt-4 rounded-lg bg-muted p-4 text-primary"
-          >
-            {t("Choose a city/locality or use Search near me to find rooms.")}
-          </p>
-        )}
+
         {discovery.searchedLocation && !discovery.showSaved && (
           <p role="status" className="mt-4 text-primary">
             {t("Rooms in")}: {discovery.searchedLocation}

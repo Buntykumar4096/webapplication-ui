@@ -118,7 +118,7 @@ test.describe("real database admin browser flow", () => {
       fullPage: true,
     })
     await page.getByRole("link", { name: "Users", exact: true }).click()
-    await page.getByPlaceholder("Search name, email or details").fill(email)
+    await page.getByRole("textbox", { name: "Search", exact: true }).fill(email)
     await page.getByRole("button", { name: "Search", exact: true }).click()
     await expect(
       page.getByRole("cell", { name: email, exact: true })

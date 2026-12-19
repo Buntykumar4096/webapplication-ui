@@ -29,7 +29,7 @@ test("homepage does not fetch rooms until a location is selected", async ({
     page.getByText(
       "Choose a city/locality or use Search near me to find rooms."
     )
-  ).toBeVisible()
+  ).toHaveCount(0)
   await page.getByLabel("Monthly budget").fill("6000")
   await page.getByRole("button", { name: "Search rooms", exact: true }).click()
   expect(requests).toHaveLength(0)
@@ -123,14 +123,22 @@ test("owner edit loads existing details and saves retained photos", async ({
   await expect(
     page.getByLabel("Your mobile number", { exact: false })
   ).toHaveValue("9876543210")
+  await page
+    .getByRole("button", { name: "Room highlights (2)", exact: true })
+    .click()
   await expect(
-    page.getByRole("button", { name: "No Deposit", exact: true })
-  ).toHaveAttribute("aria-pressed", "true")
+    page.getByRole("checkbox", { name: "No Deposit", exact: true })
+  ).toBeChecked()
   await expect(
-    page.getByRole("button", { name: "Pet Friendly", exact: true })
-  ).toHaveAttribute("aria-pressed", "true")
-  await page.getByRole("button", { name: "Pet Friendly", exact: true }).click()
-  await page.getByRole("button", { name: "Food Included", exact: true }).click()
+    page.getByRole("checkbox", { name: "Pet Friendly", exact: true })
+  ).toBeChecked()
+  await page
+    .getByRole("checkbox", { name: "Pet Friendly", exact: true })
+    .uncheck()
+  await page
+    .getByRole("checkbox", { name: "Food Included", exact: true })
+    .check()
+  await page.keyboard.press("Escape")
   await page.getByLabel("Room title", { exact: false }).fill("Updated room")
   await page.getByRole("button", { name: "Remove photo 2" }).click()
   const saved = page.waitForRequest(

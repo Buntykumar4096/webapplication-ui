@@ -207,7 +207,6 @@ function PosterDialog({
                         setPreview("")
                         setSize(value as PosterSize)
                       }}
-                      placeholder="A4"
                       options={[
                         { value: "A4", label: "A4" },
                         { value: "A5", label: "A5" },
@@ -222,7 +221,6 @@ function PosterDialog({
                         setPreview("")
                         setTone(value as PosterTone)
                       }}
-                      placeholder={t("Color")}
                       options={[
                         { value: "color", label: t("Color") },
                         { value: "mono", label: t("Ink-saving black & white") },

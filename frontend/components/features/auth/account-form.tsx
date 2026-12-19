@@ -171,7 +171,6 @@ export default function AccountForm() {
                   autoComplete="name"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
-                  placeholder={t("Your name")}
                   disabled={busy}
                 />
               </Field>
@@ -186,7 +185,6 @@ export default function AccountForm() {
                 autoComplete="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="you@example.com"
                 disabled={busy}
               />
             </Field>
@@ -202,7 +200,6 @@ export default function AccountForm() {
                   autoComplete={register ? "new-password" : "current-password"}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder={t("At least 10 characters")}
                   disabled={busy}
                 />
                 <Button

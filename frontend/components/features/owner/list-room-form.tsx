@@ -22,7 +22,7 @@ import { Label } from "@/components/ui/label"
 import { SelectField } from "@/components/ui/select-field"
 import { Textarea } from "@/components/ui/textarea"
 import { GeneratePosterButton } from "@/components/features/posters/generate-poster"
-import { roomBadges } from "@/config/room-badges"
+import { RoomBadgeSelect } from "./room-badge-select"
 import { roomTypes } from "@/config/room-options"
 import { formatRent } from "@/lib/format"
 
@@ -173,7 +173,6 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                       }
                       className="h-12 text-base"
                       maxLength={100}
-                      placeholder={t("Room title")}
                       value={listing.form.title}
                       onChange={(event) =>
                         listing.change("title", event.target.value)
@@ -195,7 +194,6 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                       }
                       value={listing.form.type}
                       onValueChange={(value) => listing.change("type", value)}
-                      placeholder={t("Select room type")}
                       options={roomTypes.map((type) => ({
                         value: type,
                         label: type,
@@ -223,7 +221,6 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                         min="1"
                         max="10000000"
                         step="0.01"
-                        placeholder={t("Monthly rent")}
                         value={listing.form.rent}
                         onChange={(event) =>
                           listing.change("rent", event.target.value)
@@ -235,47 +232,10 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                       </span>
                     </div>
                   </Field>
-                  <fieldset className="col-span-full min-w-0">
-                    <legend className="text-base font-semibold">
-                      {t("Room highlights (optional)")}
-                    </legend>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {t("Select any that apply, or leave all unselected.")}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {roomBadges.map((badge) => {
-                        const selected = listing.badges.includes(badge)
-                        return (
-                          <Button
-                            key={badge}
-                            type="button"
-                            aria-pressed={selected}
-                            variant={selected ? "default" : "outline"}
-                            className={
-                              "h-auto min-h-10 max-w-full rounded-full border px-3 py-2 text-sm font-medium break-words whitespace-normal transition-colors focus-visible:outline-2 focus-visible:outline-ring " +
-                              (selected
-                                ? "border-primary bg-primary text-primary-foreground"
-                                : "border-border bg-card text-foreground hover:border-primary/60")
-                            }
-                            onClick={() =>
-                              listing.setBadges((previous) =>
-                                selected
-                                  ? previous.filter((item) => item !== badge)
-                                  : [...previous, badge]
-                              )
-                            }
-                          >
-                            {selected && (
-                              <span aria-hidden="true" className="mr-1">
-                                ✓
-                              </span>
-                            )}
-                            {t(badge)}
-                          </Button>
-                        )
-                      })}
-                    </div>
-                  </fieldset>
+                  <RoomBadgeSelect
+                    value={listing.badges}
+                    onChange={listing.setBadges}
+                  />
                   <Field
                     id="room-location"
                     label={t("Room location (optional)")}
@@ -316,11 +276,7 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                         </Button>
                       )}
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      {t(
-                        "Use current location only when you are at the room. Otherwise choose the room on the map. Sharing a map pin is optional."
-                      )}
-                    </p>
+
                     <div className="flex items-start gap-3">
                       <Checkbox
                         id="share-room-map"
@@ -334,11 +290,7 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                         {t("Share this room map pin publicly (optional)")}
                       </Label>
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                      {t(
-                        "Map sharing is off by default. Selecting GPS or a pin does not share it until you enable this option."
-                      )}
-                    </p>
+
                     {choosingLocation && (
                       <RoomMapPicker
                         initial={listing.coordinates}
@@ -394,7 +346,6 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                       }
                       className="h-12 text-base"
                       maxLength={100}
-                      placeholder={t("City")}
                       value={listing.form.city}
                       onChange={(event) =>
                         listing.change("city", event.target.value)
@@ -418,7 +369,6 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                       }
                       className="h-12 text-base"
                       maxLength={100}
-                      placeholder={t("Locality / area")}
                       value={listing.form.locality}
                       onChange={(event) =>
                         listing.change("locality", event.target.value)
@@ -437,7 +387,6 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                       maxLength={300}
                       autoComplete="street-address"
                       className="text-base"
-                      placeholder="House / building, street, landmark"
                       value={listing.form.address}
                       onChange={(event) =>
                         listing.change("address", event.target.value)
@@ -462,7 +411,6 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                       autoComplete="postal-code"
                       maxLength={6}
                       pattern="[1-9][0-9]{5}"
-                      placeholder={t("6-digit PIN code")}
                       value={listing.form.pinCode}
                       onChange={(event) =>
                         listing.change(
@@ -492,7 +440,6 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                       autoComplete="tel-national"
                       inputMode="numeric"
                       maxLength={10}
-                      placeholder={t("Enter your 10-digit mobile number")}
                       value={listing.form.contact}
                       onChange={(event) =>
                         listing.change(
@@ -523,9 +470,6 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                   <Field
                     id="description"
                     label={t("Owner note (optional)")}
-                    hint={t(
-                      "This note will be visible to people viewing your room. Maximum 500 characters."
-                    )}
                     className="sm:col-span-2"
                   >
                     <Textarea
@@ -533,9 +477,6 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                       rows={3}
                       className="text-base"
                       maxLength={500}
-                      placeholder={t(
-                        "Example: Families preferred. Water available all day. Call after 6 pm."
-                      )}
                       value={listing.form.description}
                       onChange={(event) =>
                         listing.change("description", event.target.value)

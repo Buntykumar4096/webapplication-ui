@@ -10,7 +10,6 @@ export function SelectField({
   value,
   onValueChange,
   options,
-  placeholder,
   className,
   ariaLabel,
   invalid,
@@ -20,7 +19,6 @@ export function SelectField({
   value: string
   onValueChange: (value: string) => void
   options: SelectOption[]
-  placeholder: string
   className?: string
   ariaLabel?: string
   invalid?: boolean
@@ -39,7 +37,7 @@ export function SelectField({
           className
         )}
       >
-        <SelectPrimitive.Value placeholder={t(placeholder)} />
+        <SelectPrimitive.Value />
         <SelectPrimitive.Icon>
           <ChevronDown className="size-4" />
         </SelectPrimitive.Icon>

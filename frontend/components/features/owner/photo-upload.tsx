@@ -45,12 +45,7 @@ export function PhotoUpload({
         <div className="min-w-0 flex-1 basis-40">
           <h3 className="font-semibold">{t("Upload room photos")}</h3>
           <p className="mt-2 text-xs text-muted-foreground">
-            {t("JPG or PNG · Up to 5 MB each · Maximum 8 photos")}
-            <span className="mt-1 block">
-              {t(
-                "Photos are automatically compressed to less than 150 KB before storage."
-              )}
-            </span>
+            {t("JPG or PNG · Maximum 8 photos")}
           </p>
         </div>
         <Button

@@ -104,10 +104,7 @@ export function Notifications() {
                 {error}
               </p>
             )}
-            <p className="text-sm">
-              Read notifications disappear after 24 hours; all communication
-              history expires after 30 days.
-            </p>
+
             <Button
               disabled={busy}
               onClick={() =>
@@ -249,11 +246,6 @@ export function Notifications() {
                     ? "Disable push on this device"
                     : "Enable notifications on this device"}
                 </Button>
-                <p className="text-sm">
-                  Permission is requested only when you enable it. iPhone/iPad:
-                  install the app on the Home Screen first. In-app alerts work
-                  without push.
-                </p>
               </section>
             )}
           </>

@@ -118,8 +118,14 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await page.getByLabel("Room type").click()
   await page.getByRole("option", { name: "Single Room", exact: true }).click()
   await page.getByLabel("Monthly rent").fill("6500")
-  await page.getByRole("button", { name: "Girls Only", exact: true }).click()
-  await page.getByRole("button", { name: "No Brokerage", exact: true }).click()
+  await page
+    .getByRole("button", { name: "Room highlights (0)", exact: true })
+    .click()
+  await page.getByRole("checkbox", { name: "Girls Only", exact: true }).check()
+  await page
+    .getByRole("checkbox", { name: "No Brokerage", exact: true })
+    .check()
+  await page.keyboard.press("Escape")
   await page.getByLabel("City", { exact: false }).fill("E2E Patna")
   await page.getByLabel("Locality / area").fill("Test Area")
   await page.getByLabel("Room location").click()

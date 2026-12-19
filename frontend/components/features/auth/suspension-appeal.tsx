@@ -136,7 +136,6 @@ export function SuspensionAppeal() {
                 name="message"
                 minLength={20}
                 maxLength={2000}
-                placeholder="Explain what happened and why your account should be restored (20–2000 characters)."
                 disabled={busy}
               />
               <Button type="submit" value="send" disabled={busy}>

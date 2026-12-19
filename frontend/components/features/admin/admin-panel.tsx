@@ -510,7 +510,6 @@ export function AdminPanel({ module }: { module: string }) {
                     <span className="sr-only">Search</span>
                     <Search size={18} />
                     <Input
-                      placeholder="Search name, email or details"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                     />

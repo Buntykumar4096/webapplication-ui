@@ -157,7 +157,6 @@ export default function FeedbackForm() {
                 id="feedback-category"
                 value={category}
                 onValueChange={setCategory}
-                placeholder="Category"
                 options={
                   propertyId
                     ? feedbackCategories

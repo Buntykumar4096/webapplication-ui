@@ -77,11 +77,7 @@ export function FeedbackHistory({ revision }: { revision: number }) {
           {t("Refresh status")}
         </Button>
       </div>
-      <p className="mb-5 text-sm text-muted-foreground">
-        {t(
-          "See the current status and the admin response to your submissions."
-        )}
-      </p>
+
       {loading ? (
         <p role="status">{t("Loading feedback…")}</p>
       ) : error ? (

@@ -333,7 +333,6 @@ export function Messages() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 maxLength={100}
-                placeholder="Name or room"
               />
               <Button type="submit">Search</Button>
             </form>
@@ -534,7 +533,6 @@ export function Messages() {
                       setText(e.target.value)
                       connection.typing(active)
                     }}
-                    placeholder="Write a message… Emojis welcome 🙂"
                   />
                   <Button
                     type="submit"

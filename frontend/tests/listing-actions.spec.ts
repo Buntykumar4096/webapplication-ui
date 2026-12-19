@@ -247,19 +247,40 @@ for (const width of [375, 768])
       const group = page.getByRole("group", {
         name: "Room highlights (optional)",
       })
-      await expect(group.getByRole("button")).toHaveCount(14)
+      const trigger = group.getByRole("button", {
+        name: "Room highlights (0)",
+        exact: true,
+      })
+      await expect(group.getByRole("checkbox")).toHaveCount(0)
+      await trigger.click()
+      await expect(group.getByRole("checkbox")).toHaveCount(14)
+      await expect(
+        page.locator("input[placeholder], textarea[placeholder]")
+      ).toHaveCount(0)
       for (const badge of roomBadges) {
-        const button = group.getByRole("button", { name: badge, exact: true })
-        await expect(button).toHaveAttribute("aria-pressed", "false")
-        await button.click()
-        await expect(button).toHaveAttribute("aria-pressed", "true")
+        const checkbox = group.getByRole("checkbox", {
+          name: badge,
+          exact: true,
+        })
+        await expect(checkbox).not.toBeChecked()
+        await checkbox.check()
+        await expect(checkbox).toBeChecked()
       }
       await group
-        .getByRole("button", { name: "Girls Only", exact: true })
-        .click()
+        .getByRole("checkbox", { name: "Girls Only", exact: true })
+        .uncheck()
       await expect(
-        group.getByRole("button", { name: "Girls Only", exact: true })
-      ).toHaveAttribute("aria-pressed", "false")
+        group.getByRole("checkbox", { name: "Girls Only", exact: true })
+      ).not.toBeChecked()
+      await page.keyboard.press("Escape")
+      await expect(group.getByRole("checkbox")).toHaveCount(0)
+      await expect(group.getByRole("button")).toBeFocused()
+      await group.getByRole("button").click()
+      await expect(
+        group.getByRole("checkbox", { name: "Pet Friendly", exact: true })
+      ).toBeChecked()
+      await page.getByLabel("Room title", { exact: false }).click()
+      await expect(group.getByRole("checkbox")).toHaveCount(0)
       await expect(page).toHaveURL(/list-room$/)
       expect(
         await page.evaluate(

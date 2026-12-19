@@ -139,9 +139,6 @@ export default function OwnerProfile() {
                 <UserRound className="size-7" />
               </span>
               <div className="min-w-0 flex-1 basis-40">
-                <p className="text-xs font-bold tracking-wide text-primary">
-                  {t("YOUR ROOMKHOJO ACCOUNT")}
-                </p>
                 <h1 className="mt-1 text-2xl font-bold tracking-tight break-words sm:text-3xl">
                   {t("Hello")}, {account.user.name}.
                 </h1>

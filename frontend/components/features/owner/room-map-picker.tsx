@@ -76,7 +76,6 @@ export function RoomMapPicker({
                 void find()
               }
             }}
-            placeholder={t("City, locality or room address")}
           />
           <Button disabled={busy} onClick={() => void find()}>
             {t(busy ? "Searching…" : "Find on map")}
