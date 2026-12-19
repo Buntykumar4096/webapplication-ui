@@ -39,6 +39,7 @@ export function PublicRoom({ id }: { id: number }) {
     router = useRouter(),
     params = useSearchParams(),
     account = useCurrentUser()
+  const userId = account.user?.id
   const [room, setRoom] = useState<Room | null>(null)
   const [loading, setLoading] = useState(true)
   const [unavailable, setUnavailable] = useState(false)
@@ -47,11 +48,12 @@ export function PublicRoom({ id }: { id: number }) {
   const [saved, setSavedState] = useState(false)
   const recorded = useRef<number | null>(null)
   useEffect(() => {
+    if (account.loading || !userId) return
     const controller = new AbortController()
     async function load() {
       try {
         const latest: Room = await (
-          await api(`/properties/${id}`, { signal: controller.signal })
+          await api(`/properties/${id}`, { signal: controller.signal }, true)
         ).json()
         if (!controller.signal.aborted) {
           setRoom(latest)
@@ -79,7 +81,7 @@ export function PublicRoom({ id }: { id: number }) {
       controller.abort()
       document.removeEventListener("visibilitychange", refresh)
     }
-  }, [id, attempt])
+  }, [id, attempt, account.loading, userId])
   useEffect(() => {
     if (
       room?.id === id &&
@@ -106,7 +108,35 @@ export function PublicRoom({ id }: { id: number }) {
     <main className="min-h-screen">
       <WorkspaceHeader />
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        {loading && <p role="status">{t("Loading room details…")}</p>}
+        {(account.loading || (account.user && loading)) && (
+          <p role="status">{t("Loading room details…")}</p>
+        )}
+        {!account.loading && !account.user && (
+          <section className="mx-auto max-w-xl rounded-xl border border-border bg-card p-7 text-center">
+            <h1 className="text-2xl font-bold">
+              {t("Log in to view room details")}
+            </h1>
+            <p className="mt-3 text-muted-foreground">
+              {t(
+                "Sign in to see all photos, the owner note and room location."
+              )}
+            </p>
+            <Button asChild className="mt-5">
+              <Link
+                href={
+                  "/account?returnTo=" +
+                  encodeURIComponent(
+                    "/rooms/" +
+                      id +
+                      (params.get("via") === "qr" ? "?via=qr" : "")
+                  )
+                }
+              >
+                {t("Log in / Sign up")}
+              </Link>
+            </Button>
+          </section>
+        )}
         {error && <Alert>{t(error)}</Alert>}
         {error && (
           <Button
@@ -132,7 +162,7 @@ export function PublicRoom({ id }: { id: number }) {
             </Button>
           </section>
         )}
-        {room?.id === id && (
+        {account.user && room?.id === id && (
           <RoomDetails
             room={room}
             user={account.user}

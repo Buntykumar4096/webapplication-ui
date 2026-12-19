@@ -185,13 +185,10 @@ for (const size of ["A4", "A5"])
       expect(fixture.visits()).toBe(0)
     })
 
-test("QR page is public, reads updated price and availability, and deduplicates visits", async ({
+test("QR page requires login, then reads updated price and availability and deduplicates visits", async ({
   page,
 }) => {
   const fixture = await mock(page)
-  await page.route("**/api/v1/auth/refresh", (r) =>
-    r.fulfill({ status: 401, json: {} })
-  )
   await page.goto("/rooms/71?via=qr")
   await expect(
     page.getByRole("heading", { name: room.title, exact: true })

@@ -18,6 +18,7 @@ import {
   AdminLogin,
   type AdminChallenge,
 } from "@/components/features/admin/admin-login"
+import { ApiError } from "@/lib/api"
 import { adminApi } from "@/lib/admin/admin-api"
 import { login, signup, currentUser } from "@/lib/auth/auth-api"
 
@@ -35,11 +36,13 @@ export default function AccountForm() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
+  const [suspended, setSuspended] = useState(false)
   const [busy, setBusy] = useState(false)
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
     setError("")
+    setSuspended(false)
     if (register && !name.trim()) {
       setError(t("Please enter your name."))
       return
@@ -81,9 +84,18 @@ export default function AccountForm() {
         "returnTo"
       )
       router.replace(
-        returnTo && /^\/feedback(?:\?|$)/.test(returnTo) ? returnTo : "/"
+        returnTo &&
+          (/^\/feedback(?:\?|$)/.test(returnTo) ||
+            /^\/rooms\/[1-9]\d*(?:\?[^#]*)?$/.test(returnTo))
+          ? returnTo
+          : "/"
       )
     } catch (error) {
+      setSuspended(
+        error instanceof ApiError &&
+          error.status === 403 &&
+          /account is suspended/i.test(error.message)
+      )
       setError(
         error instanceof Error
           ? error.message
@@ -94,6 +106,7 @@ export default function AccountForm() {
   }
   function changeMode(value: boolean) {
     setRegister(value)
+    setSuspended(false)
     setError("")
   }
   if (adminChallenge) return <AdminLogin initialChallenge={adminChallenge} />
@@ -208,7 +221,7 @@ export default function AccountForm() {
               </div>
             </Field>
             {error && <Alert>{error}</Alert>}
-            {!register && (
+            {!register && suspended && (
               <Link
                 href="/suspension-appeal"
                 className="block text-sm underline"

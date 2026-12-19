@@ -95,6 +95,7 @@ async function mockApi(page: Page, signedIn = true) {
           roles: ["TENANT"],
         },
       })
+    if (path === "/api/v1/properties/51") return route.fulfill({ json: room })
     if (path.endsWith("/photos"))
       return route.fulfill({
         json: ["/api/v1/properties/images/1", "/api/v1/properties/images/2"],
@@ -567,6 +568,16 @@ test("searcher can view the shared pin and calculate distance from their own loc
 }) => {
   await mockApi(page)
   await mockMapTiles(page)
+  await page.route("**/api/v1/properties/51", (r) =>
+    r.fulfill({
+      json: {
+        ...room,
+        latitude: 25.61,
+        longitude: 85.11,
+        locationShared: true,
+      },
+    })
+  )
   await page.route("**/api/v1/properties?*", (route) =>
     route.fulfill({
       json: [
@@ -634,6 +645,16 @@ for (const shared of [false, undefined])
     page,
   }) => {
     await mockApi(page)
+    await page.route("**/api/v1/properties/51", (r) =>
+      r.fulfill({
+        json: {
+          ...room,
+          latitude: 25.61,
+          longitude: 85.11,
+          locationShared: shared,
+        },
+      })
+    )
     await page.route("**/api/v1/properties?*", (route) =>
       route.fulfill({
         json: [

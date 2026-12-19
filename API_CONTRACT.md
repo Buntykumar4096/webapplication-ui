@@ -17,7 +17,7 @@ All API writes require the header `X-Requested-With: RoomKhojo`. Listing creatio
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | /properties | Search location, rent, type, coordinates and radius |
-| GET | /properties/{id} | Listing details |
+| GET | /properties/{id} | Listing details; active signed-in account required |
 | GET | /properties/images/{id} | Listing photo |
 | POST | /owner/properties | Create a listing and upload photos |
 | GET | /owner/properties | Signed-in owner's listings |
@@ -25,3 +25,5 @@ All API writes require the header `X-Requested-With: RoomKhojo`. Listing creatio
 | GET | /tenant/saved-properties | Saved listing IDs |
 | GET | /tenant/saved-room-details | Saved listings |
 | PUT / DELETE | /tenant/saved-properties/{id} | Save or remove a listing |
+
+Room cards/search and cover images remain public. Anonymous search responses omit the owner note, street address, PIN code and coordinates. Listing details and the full photo gallery (`GET /properties/{id}/photos`) require an active authenticated session. Permanent poster/QR URLs are preserved; visitors see a login prompt and return to the same room after signing in. The phone-contact action is no longer displayed in the room UI. Suspension review is offered on sign-in only after a verified suspended-account response.

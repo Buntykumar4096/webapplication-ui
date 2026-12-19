@@ -61,25 +61,15 @@ export default function RoomDiscovery() {
       id="top"
     >
       <header className="border-b border-border bg-card">
-        <div className="mx-auto flex min-h-[76px] max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Brand />
-          <PreferenceControls />
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+          <div className="flex w-full items-center justify-between gap-2 lg:w-auto lg:gap-5">
+            <Brand />
+            <PreferenceControls />
+          </div>
           <nav
             aria-label="Main navigation"
-            className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-start sm:gap-4"
+            className="flex w-full flex-nowrap items-center gap-1 lg:w-auto lg:gap-3"
           >
-            {!discovery.user && (
-              <Link
-                href="/account"
-                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
-              >
-                {!discovery.user && (
-                  <UserRound className="size-4" aria-hidden="true" />
-                )}
-                {t("Log in / Sign up")}
-              </Link>
-            )}
-
             <Button
               variant="ghost"
               className="hidden sm:inline-flex"
@@ -88,12 +78,23 @@ export default function RoomDiscovery() {
               <Heart className="size-4" /> {t("Saved")}{" "}
               {discovery.saved.length ? `(${discovery.saved.length})` : ""}
             </Button>
-            <Button asChild>
+            <Button asChild className="mr-auto shrink-0">
               <Link href="/list-room">
                 {t("List your room")}
                 <ArrowRight className="hidden size-4 sm:block" />
               </Link>
             </Button>
+            {!discovery.user && (
+              <Link
+                href="/account"
+                className="ml-auto inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
+              >
+                {!discovery.user && (
+                  <UserRound className="size-4" aria-hidden="true" />
+                )}
+                {t("Log in / Sign up")}
+              </Link>
+            )}
             {discovery.user && (
               <>
                 <CommunicationLinks />

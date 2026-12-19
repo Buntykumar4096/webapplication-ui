@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { api } from "@/lib/api"
 import { useRouter } from "next/navigation"
 import { useCurrentUser } from "@/hooks/use-current-user"
 import { defaultSearch } from "@/config/room-options"
@@ -21,6 +22,7 @@ export function useRoomDiscovery() {
   const [saved, setSavedState] = useState<number[]>([])
   const [showSaved, setShowSaved] = useState(false)
   const [selected, setSelected] = useState<Room | null>(null)
+  const selectionGeneration = useRef(0)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
   const [searchedLocation, setSearchedLocation] = useState("")
@@ -283,6 +285,29 @@ export function useRoomDiscovery() {
     }
   }
 
+  async function selectRoom(value: Room | null) {
+    const generation = ++selectionGeneration.current
+    if (!value) {
+      setSelected(null)
+      return
+    }
+    if (!account.user) {
+      router.push(
+        "/account?returnTo=" + encodeURIComponent("/rooms/" + value.id)
+      )
+      return
+    }
+    try {
+      const latest = await (
+        await api("/properties/" + value.id, {}, true)
+      ).json()
+      if (generation === selectionGeneration.current)
+        setSelected({ ...latest, distanceKm: value.distanceKm })
+    } catch {
+      if (generation === selectionGeneration.current)
+        setError("Unable to load this room. Please try again.")
+    }
+  }
   return {
     ...account,
     form,
@@ -297,7 +322,7 @@ export function useRoomDiscovery() {
     saved,
     showSaved,
     selected,
-    setSelected,
+    setSelected: selectRoom,
     error: error || account.error,
     loading,
     locating,

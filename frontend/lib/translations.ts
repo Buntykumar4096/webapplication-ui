@@ -1,4 +1,10 @@
 export const hindi: Record<string, string> = {
+  Messages: "\u0938\u0902\u0926\u0947\u0936",
+  Notifications: "\u0938\u0942\u091a\u0928\u093e\u090f\u0901",
+  "Log in to view room details":
+    "\u0915\u092e\u0930\u0947 \u0915\u0940 \u092a\u0942\u0930\u0940 \u091c\u093e\u0928\u0915\u093e\u0930\u0940 \u0926\u0947\u0916\u0928\u0947 \u0915\u0947 \u0932\u093f\u090f \u0932\u0949\u0917 \u0907\u0928 \u0915\u0930\u0947\u0902",
+  "Sign in to see all photos, the owner note and room location.":
+    "\u0938\u092d\u0940 \u092b\u094b\u091f\u094b, \u092e\u093e\u0932\u093f\u0915 \u0915\u093e \u0928\u094b\u091f \u0914\u0930 \u0932\u094b\u0915\u0947\u0936\u0928 \u0926\u0947\u0916\u0928\u0947 \u0915\u0947 \u0932\u093f\u090f \u0932\u0949\u0917 \u0907\u0928 \u0915\u0930\u0947\u0902\u0964",
   "Share this room map pin publicly (optional)":
     "इस कमरे का मैप पिन सबके साथ शेयर करें (वैकल्पिक)",
   "Map sharing is off by default. Selecting GPS or a pin does not share it until you enable this option.":

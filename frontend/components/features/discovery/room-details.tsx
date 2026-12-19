@@ -4,15 +4,11 @@ import { useT } from "@/components/shared/app-preferences"
 
 import { ChatOwner } from "@/components/features/communication/chat-owner"
 import Link from "next/link"
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { Phone, Heart, MapPin } from "lucide-react"
+import { Heart, MapPin } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { Alert } from "@/components/ui/alert"
 import { RoomLocationDetails } from "./room-location-details"
 import { RoomGallery } from "@/components/shared/room-gallery"
-import { ownerContact } from "@/lib/rooms/room-api"
 import { formatRent } from "@/lib/format"
 import type { Room, User } from "@/types"
 
@@ -33,25 +29,7 @@ export function RoomDetails({
 }) {
   const t = useT()
 
-  const router = useRouter()
-  const [phone, setPhone] = useState("")
-  const [error, setError] = useState("")
-  const [loading, setLoading] = useState(false)
-  async function showContact() {
-    if (!user) {
-      router.push("/account")
-      return
-    }
-    setError("")
-    setLoading(true)
-    try {
-      setPhone(await ownerContact(room.id))
-    } catch {
-      setError(t("The owner has not enabled phone contact for this room."))
-    } finally {
-      setLoading(false)
-    }
-  }
+  if (!user) return null
   const content = (
     <>
       <RoomGallery
@@ -113,22 +91,6 @@ export function RoomDetails({
             loggedIn={!!user}
             negotiable={room.negotiable === true}
           />
-          {phone ? (
-            <Button asChild size="lg">
-              <a href={`tel:${phone}`}>
-                <Phone className="size-4" />
-                {t("Call")} {phone}
-              </a>
-            </Button>
-          ) : (
-            <Button
-              size="lg"
-              disabled={loading}
-              onClick={() => void showContact()}
-            >
-              {loading ? t("Loading contact…") : t("Show owner contact")}
-            </Button>
-          )}
           <Button
             variant="outline"
             size="lg"
@@ -153,7 +115,6 @@ export function RoomDetails({
               {t("Open room page")}
             </Link>
           )}
-          {error && <Alert>{error}</Alert>}
         </div>
       </div>
     </>

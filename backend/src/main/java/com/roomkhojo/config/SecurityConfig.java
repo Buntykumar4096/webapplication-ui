@@ -34,7 +34,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/admin/auth/login", "/api/v1/admin/auth/verify").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasAuthority("ADMIN_MFA")
                         .requestMatchers(HttpMethod.GET, "/healthz", "/ws/communications").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/properties/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/properties", "/api/v1/properties/images/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/properties/*/qr-visit").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/locations/reverse").permitAll()
                         .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh",
