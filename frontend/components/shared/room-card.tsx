@@ -1,57 +1,51 @@
 "use client"
-
+import Link from "next/link"
+import type { ReactNode } from "react"
 import { useT } from "@/components/shared/app-preferences"
-
-import { Heart, MapPin, ArrowRight } from "lucide-react"
+import { Heart, MapPin } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { RoomImage } from "@/components/shared/room-image"
 import { formatRent } from "@/lib/format"
 import type { Room } from "@/types"
-
 export function RoomCard({
   room,
   saved,
   onSave,
-  onView,
   owner = false,
+  actions,
 }: {
   room: Room
   saved?: boolean
   onSave?: () => void
-  onView?: () => void
   owner?: boolean
+  actions?: ReactNode
 }) {
-  const t = useT()
-
+  const t = useT(),
+    href = "/rooms/" + room.id
   return (
-    <Card className="relative overflow-hidden">
-      {onView ? (
-        <Button
-          variant="ghost"
-          className="block h-auto w-full rounded-none p-0"
-          aria-label={`View ${room.title}`}
-          onClick={onView}
-        >
-          <RoomImage
-            src={room.imageUrl}
-            alt={room.title}
-            className="h-56 w-full"
-          />
-        </Button>
-      ) : (
+    <Card
+      role="article"
+      aria-label={room.title}
+      className="relative overflow-hidden"
+    >
+      <Link
+        href={href}
+        aria-label={"View " + room.title}
+        className="block focus-visible:outline-2 focus-visible:outline-ring"
+      >
         <RoomImage
           src={room.imageUrl}
           alt={room.title}
           className="h-56 w-full"
         />
-      )}
+      </Link>
       {onSave && (
         <Button
           variant="outline"
           size="icon"
           className="absolute top-3 right-3 rounded-full"
-          aria-label={saved ? `Unsave ${room.title}` : `Save ${room.title}`}
+          aria-label={saved ? "Unsave " + room.title : "Save " + room.title}
           aria-pressed={saved}
           onClick={onSave}
         >
@@ -62,21 +56,23 @@ export function RoomCard({
         <p className="text-xs font-bold tracking-wide text-primary">
           {t(room.type)}
         </p>
-        {onView ? (
-          <Button
-            variant="link"
-            className="mt-2 h-auto max-w-full min-w-0 justify-start px-0 py-0 text-left text-xl font-bold break-all whitespace-normal text-foreground"
-            onClick={onView}
+        <h2 className="mt-2 text-xl font-bold break-words">
+          <Link
+            href={href}
+            className="hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
             {room.title}
-          </Button>
-        ) : (
-          <h2 className="mt-2 text-xl font-bold break-words">{room.title}</h2>
-        )}
-        <p className="mt-3 flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
-          <MapPin className="size-4 shrink-0" />
-          {room.locality}, {room.city}
-        </p>
+          </Link>
+        </h2>
+        <Link
+          href={href}
+          className="mt-3 flex min-w-0 items-start gap-1 text-sm text-muted-foreground hover:text-primary hover:underline"
+        >
+          <MapPin className="mt-0.5 size-4 shrink-0" />
+          <span>
+            {room.locality}, {room.city}
+          </span>
+        </Link>
         {room.locationShared === true && room.distanceKm != null && (
           <p className="mt-2 text-sm text-primary">
             {room.distanceKm.toFixed(1)} km away (straight line)
@@ -97,16 +93,6 @@ export function RoomCard({
               {t("/ month")}
             </span>
           </div>
-          {onView && (
-            <Button
-              variant="link"
-              className="h-auto p-0 text-xs"
-              onClick={onView}
-            >
-              {t("View details")}
-              <ArrowRight className="size-4" />
-            </Button>
-          )}
           {owner && (
             <small className="text-xs text-muted-foreground">
               {t("Added")}{" "}
@@ -118,6 +104,7 @@ export function RoomCard({
             </small>
           )}
         </div>
+        {actions && <div className="mt-4">{actions}</div>}
       </div>
     </Card>
   )

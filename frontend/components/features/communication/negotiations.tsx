@@ -1,9 +1,9 @@
 "use client"
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { WorkspaceHeader } from "@/components/shell/workspace-header"
 import { NativeSelect } from "@/components/ui/native-select"
-import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { comm } from "@/lib/communications"
 import { formatRent } from "@/lib/format"
@@ -15,11 +15,16 @@ export function Negotiations() {
     socket = useCommunication(),
     [items, setItems] = useState<Offer[]>([]),
     [status, setStatus] = useState(""),
-    [room, setRoom] = useState(""),
     [page, setPage] = useState(0),
     [revision, setRevision] = useState(0),
     [error, setError] = useState("")
   const userId = user?.id
+  const params = useSearchParams(),
+    requestedRoom = Number(params.get("room")),
+    room =
+      Number.isSafeInteger(requestedRoom) && requestedRoom > 0
+        ? String(requestedRoom)
+        : ""
   const { subscribe } = socket
   useEffect(
     () =>
@@ -70,6 +75,11 @@ export function Negotiations() {
         </h1>
         {!user && <Link href="/account">Log in to see your offers</Link>}
         {error && <p role="alert">{error}</p>}
+        {room && (
+          <Link href="/negotiations" className="underline">
+            All negotiations
+          </Link>
+        )}
         <div className="flex gap-3">
           <NativeSelect
             aria-label="Offer status"
@@ -93,21 +103,20 @@ export function Negotiations() {
               </option>
             ))}
           </NativeSelect>
-          <Input
-            type="number"
-            aria-label="Room ID"
-            value={room}
-            placeholder="Room ID"
-            onChange={(e) => {
-              setRoom(e.target.value)
-              setPage(0)
-            }}
-          />
         </div>
+        {items.length === 0 && (
+          <p className="rounded-xl border p-4 text-muted-foreground">
+            No offers yet. Use the Negotiate button on a room ad to make an
+            offer.
+          </p>
+        )}
         {items.map((o) => (
           <article key={o.id} className="space-y-2 rounded-xl border p-4">
             <h2 className="font-bold">
-              {o.roomTitle} · {formatRent(o.amountPaise)}
+              <Link href={"/rooms/" + o.roomId} className="hover:underline">
+                {o.roomTitle}
+              </Link>{" "}
+              · {formatRent(o.amountPaise)}
             </h2>
             <p>
               {o.moveIn} · {o.stayMonths} months · {o.status}

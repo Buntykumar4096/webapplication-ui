@@ -22,7 +22,6 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog"
 import { logout } from "@/lib/auth/auth-api"
-import { RoomDetails } from "@/components/features/discovery/room-details"
 import { GeneratePosterButton } from "@/components/features/posters/generate-poster"
 import type { Room } from "@/types"
 
@@ -35,7 +34,6 @@ export default function OwnerProfile() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [loggingOut, setLoggingOut] = useState(false)
-  const [selected, setSelected] = useState<Room | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Room | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
   const [notice, setNotice] = useState("")
@@ -210,7 +208,17 @@ export default function OwnerProfile() {
                         <RoomCard
                           room={room}
                           owner
-                          onView={() => setSelected(room)}
+                          actions={
+                            <Button
+                              asChild
+                              variant="outline"
+                              className="w-full"
+                            >
+                              <Link href={"/messages?room=" + room.id}>
+                                {t("Messages & offers")}
+                              </Link>
+                            </Button>
+                          }
                         />
                         <div className="mt-3 grid gap-2 rounded-lg border border-border bg-card p-3">
                           <Button asChild variant="outline">
@@ -268,15 +276,6 @@ export default function OwnerProfile() {
           </>
         )}
       </div>
-      {selected && (
-        <RoomDetails
-          room={selected}
-          user={account.user}
-          saved={false}
-          onSave={() => router.push("/")}
-          onClose={() => setSelected(null)}
-        />
-      )}
       {pendingDelete && (
         <Dialog
           open

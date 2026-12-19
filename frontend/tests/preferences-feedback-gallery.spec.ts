@@ -36,12 +36,12 @@ test("homepage does not fetch rooms until a location is selected", async ({
   await page.getByLabel("City or locality", { exact: true }).fill("Patna")
   await page.getByRole("button", { name: "Search rooms", exact: true }).click()
   await expect(
-    page.getByRole("button", { name: "View Gallery room", exact: true })
+    page.getByRole("link", { name: "View Gallery room", exact: true })
   ).toBeVisible()
   expect(new URL(requests[0]).searchParams.get("location")).toBe("Patna")
   await page.getByLabel("City or locality", { exact: true }).fill("Jamui")
   await expect(
-    page.getByRole("button", { name: "View Gallery room", exact: true })
+    page.getByRole("link", { name: "View Gallery room", exact: true })
   ).toHaveCount(0)
 })
 async function mockApi(page: Page, signedIn = true) {
@@ -195,7 +195,7 @@ test("all uploaded photos are available in room gallery", async ({ page }) => {
   await page.getByLabel("City or locality", { exact: true }).fill("Patna")
   await page.getByRole("button", { name: "Search rooms", exact: true }).click()
   await page
-    .getByRole("button", { name: "View Gallery room", exact: true })
+    .getByRole("link", { name: "View Gallery room", exact: true })
     .click()
   await expect(page.getByText("1 / 2", { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Next photo" }).click()
@@ -246,7 +246,7 @@ test("owner can book, restore and confirm listing deletion", async ({
   ).toBeVisible()
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click()
   await expect(
-    page.getByRole("button", { name: "View Gallery room", exact: true })
+    page.getByRole("link", { name: "View Gallery room", exact: true })
   ).toBeVisible()
   await page.getByRole("button", { name: "Delete room", exact: true }).click()
   const deleted = page.waitForRequest(
@@ -261,7 +261,7 @@ test("owner can book, restore and confirm listing deletion", async ({
   await deleted
   await expect(page.getByText("Room removed from your listings.")).toBeVisible()
   await expect(
-    page.getByRole("button", { name: "View Gallery room", exact: true })
+    page.getByRole("link", { name: "View Gallery room", exact: true })
   ).toHaveCount(0)
 })
 
@@ -588,7 +588,7 @@ test("searcher can view the shared pin and calculate distance from their own loc
   await page.goto("/")
   await page.getByLabel("City or locality", { exact: true }).fill("Patna")
   await page.getByRole("button", { name: "Search rooms", exact: true }).click()
-  await page.getByRole("button", { name: "Gallery room", exact: true }).click()
+  await page.getByRole("link", { name: "Gallery room", exact: true }).click()
   await page.getByRole("button", { name: "Distance from my location" }).click()
   await expect(
     page.getByText(/Approximate distance from you: 1.5 km/)
@@ -674,9 +674,7 @@ for (const shared of [false, undefined])
       .getByRole("button", { name: "Search rooms", exact: true })
       .click()
     await expect(page.getByText(/km away \(straight line\)/)).toHaveCount(0)
-    await page
-      .getByRole("button", { name: "Gallery room", exact: true })
-      .click()
+    await page.getByRole("link", { name: "Gallery room", exact: true }).click()
     await expect(
       page.getByRole("button", { name: "Show room on map" })
     ).toHaveCount(0)

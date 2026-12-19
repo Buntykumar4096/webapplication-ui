@@ -137,7 +137,7 @@ test.describe("real communications integration", () => {
     try {
       await login(page, seeker)
       await page.goto("/rooms/" + room)
-      await page.getByRole("button", { name: /Chat with Owner/ }).click()
+      await page.getByRole("button", { name: "Message owner", exact: true }).click()
       await expect(page).toHaveURL(/messages\?conversation=/)
       await expect(
         page.getByRole("status").filter({ hasText: "Connected" })
@@ -176,7 +176,7 @@ test.describe("real communications integration", () => {
           .getByText("Yes, it is available.", { exact: true })
       ).toBeVisible()
       await page
-        .getByRole("button", { name: "Make an Offer", exact: true })
+        .getByRole("button", { name: "Negotiate rent", exact: true })
         .click()
       await page.getByLabel("Monthly rent (₹)").fill("2500")
       await page.getByLabel("Expected move-in date").fill(moveIn)

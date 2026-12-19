@@ -26,7 +26,7 @@ import { Card } from "@/components/ui/card"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { SelectField } from "@/components/ui/select-field"
-import { RoomDetails } from "@/components/features/discovery/room-details"
+import { ChatOwner } from "@/components/features/communication/chat-owner"
 import { useRoomDiscovery } from "@/hooks/use-room-discovery"
 import { radiusOptions, roomTypes } from "@/config/room-options"
 import { logout } from "@/lib/auth/auth-api"
@@ -333,7 +333,14 @@ export default function RoomDiscovery() {
                 room={room}
                 saved={discovery.saved.includes(room.id)}
                 onSave={() => void discovery.toggleSaved(room.id)}
-                onView={() => discovery.setSelected(room)}
+                actions={
+                  <ChatOwner
+                    roomId={room.id}
+                    loggedIn={!!discovery.user}
+                    negotiable={room.negotiable === true}
+                    available={room.status !== "BOOKED"}
+                  />
+                }
               />
             ))}
           </div>
@@ -407,16 +414,6 @@ export default function RoomDiscovery() {
           {discovery.user ? t("Profile") : t("Log in")}
         </Link>
       </nav>
-      {discovery.selected && (
-        <RoomDetails
-          key={discovery.selected.id}
-          room={discovery.selected}
-          user={discovery.user}
-          saved={discovery.saved.includes(discovery.selected.id)}
-          onSave={() => void discovery.toggleSaved(discovery.selected!.id)}
-          onClose={() => discovery.setSelected(null)}
-        />
-      )}
     </main>
   )
 }

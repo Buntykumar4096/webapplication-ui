@@ -128,7 +128,13 @@ export function PublicRoom({ id }: { id: number }) {
                   encodeURIComponent(
                     "/rooms/" +
                       id +
-                      (params.get("via") === "qr" ? "?via=qr" : "")
+                      (params.get("via") === "qr"
+                        ? "?via=qr"
+                        : params.get("intent") === "negotiate"
+                          ? "?intent=negotiate"
+                          : params.get("intent") === "message"
+                            ? "?intent=message"
+                            : "")
                   )
                 }
               >
@@ -168,8 +174,7 @@ export function PublicRoom({ id }: { id: number }) {
             user={account.user}
             saved={saved}
             onSave={() => void save()}
-            onClose={() => router.push("/")}
-            standalone
+            intent={params.get("intent")}
           />
         )}
       </div>

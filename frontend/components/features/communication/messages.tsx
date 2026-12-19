@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link"
+import { ArrowLeft, IndianRupee } from "lucide-react"
 import { useSearchParams } from "next/navigation"
 import { useCurrentUser } from "@/hooks/use-current-user"
 import { useCommunication } from "@/components/shared/communication-provider"
@@ -73,7 +74,6 @@ export function Messages() {
     [thread, setThread] = useState<Thread | null>(null),
     [search, setSearch] = useState(""),
     [query, setQuery] = useState(""),
-    [room, setRoom] = useState(""),
     [filter, setFilter] = useState("all"),
     [page, setPage] = useState(0),
     [revision, setRevision] = useState(0),
@@ -90,10 +90,21 @@ export function Messages() {
   const typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
       undefined
     ),
-    bottom = useRef<HTMLDivElement>(null)
+    bottom = useRef<HTMLDivElement>(null),
+    offerPanel = useRef<HTMLFormElement>(null)
   const { subscribe, view } = connection
   const userId = user?.id
+  const requestedRoom = Number(params.get("room"))
+  const room =
+    Number.isSafeInteger(requestedRoom) && requestedRoom > 0
+      ? String(requestedRoom)
+      : ""
+  const offerRequested = params.get("offer") === "1"
   const refresh = () => setRevision((v) => v + 1)
+  useEffect(() => {
+    if (showOffer)
+      offerPanel.current?.scrollIntoView({ block: "start", behavior: "smooth" })
+  }, [showOffer, active, thread?.roomId])
   useEffect(
     () =>
       subscribe((event) => {
@@ -155,10 +166,11 @@ export function Messages() {
           void comm("/conversations/" + active + "/read", {
             through: data.items[data.items.length - 1].id,
           }).catch(() => {})
-        setTimeout(
-          () => bottom.current?.scrollIntoView({ block: "nearest" }),
-          100
-        )
+        if (!offerRequested)
+          setTimeout(
+            () => bottom.current?.scrollIntoView({ block: "nearest" }),
+            100
+          )
       })
       .catch((e) => {
         if (!cancelled) {
@@ -169,7 +181,7 @@ export function Messages() {
     return () => {
       cancelled = true
     }
-  }, [active, userId, revision])
+  }, [active, userId, revision, offerRequested])
   useEffect(() => {
     if (!thread) return
     const deadlines = [
@@ -316,9 +328,12 @@ export function Messages() {
       <main className="mx-auto max-w-7xl space-y-4 p-3 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">Messages / संदेश</h1>
-          <Link href="/negotiations" className="underline">
-            Rent negotiations
-          </Link>
+          <Button asChild variant="outline">
+            <Link href={"/negotiations" + (room ? "?room=" + room : "")}>
+              <IndianRupee className="size-4" />
+              Rent negotiations
+            </Link>
+          </Button>
           <p role="status">
             {connection.connected ? "Connected" : "Reconnecting…"}
           </p>
@@ -333,7 +348,20 @@ export function Messages() {
           </p>
         )}
         <div className="grid gap-4 md:grid-cols-[320px_1fr]">
-          <aside className="space-y-3 rounded-xl border p-3">
+          <aside
+            className={
+              "space-y-3 rounded-xl border p-3 " +
+              (active ? "hidden md:block" : "")
+            }
+          >
+            {room && (
+              <p className="text-sm font-semibold">
+                Messages for this listing{" "}
+                <Link href="/messages" className="ml-2 underline">
+                  All messages
+                </Link>
+              </p>
+            )}
             <form
               className="flex gap-2"
               onSubmit={(e) => {
@@ -364,17 +392,6 @@ export function Messages() {
                 <option value="unread">Unread</option>
                 <option value="archived">Archived</option>
               </NativeSelect>
-              <Input
-                aria-label="Filter room ID"
-                type="number"
-                min="1"
-                placeholder="Room ID"
-                value={room}
-                onChange={(e) => {
-                  setRoom(e.target.value)
-                  setPage(0)
-                }}
-              />
             </div>
             {inbox.map((c) => (
               <Link
@@ -393,9 +410,7 @@ export function Messages() {
                   />
                 )}
                 <strong>{c.participantName}</strong>
-                <p className="truncate text-sm">
-                  {c.roomTitle} · #{c.roomId}
-                </p>
+                <p className="truncate text-sm">{c.roomTitle}</p>
                 <p className="truncate text-sm text-muted-foreground">
                   {c.latestMessage || "Start a conversation"}
                 </p>
@@ -405,7 +420,9 @@ export function Messages() {
                 </p>
               </Link>
             ))}
-            {inbox.length === 0 && <p>No conversations found.</p>}
+            {inbox.length === 0 && (
+              <p>No conversations yet. Open a room ad to message its owner.</p>
+            )}
             <div className="flex gap-2">
               <Button
                 variant="outline"
@@ -423,7 +440,20 @@ export function Messages() {
               </Button>
             </div>
           </aside>
-          <section className="min-w-0 rounded-xl border p-3 sm:p-5">
+          <section
+            className={
+              "min-w-0 rounded-xl border p-3 sm:p-5 " +
+              (!active ? "hidden md:block" : "")
+            }
+          >
+            {active > 0 && (
+              <Button asChild variant="ghost" className="mb-3 md:hidden">
+                <Link href={"/messages" + (room ? "?room=" + room : "")}>
+                  <ArrowLeft className="size-4" />
+                  All messages
+                </Link>
+              </Button>
+            )}
             {thread && active ? (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -482,6 +512,78 @@ export function Messages() {
                     </Button>
                   </div>
                 </div>
+                {thread.negotiable && user.id !== thread.ownerId && (
+                  <Button
+                    className="w-full sm:w-auto"
+                    aria-expanded={showOffer}
+                    onClick={() => {
+                      setCounter(null)
+                      setShowOffer((v) => !v)
+                    }}
+                  >
+                    <IndianRupee className="size-4" aria-hidden="true" />{" "}
+                    Negotiate rent
+                  </Button>
+                )}
+                {showOffer &&
+                  thread.negotiable &&
+                  (user.id !== thread.ownerId || counter) && (
+                    <form
+                      ref={offerPanel}
+                      aria-label="Rent offer"
+                      className="my-4 grid gap-3 rounded-xl border-2 border-primary/40 bg-primary/5 p-4 sm:grid-cols-2"
+                      onSubmit={offerSubmit}
+                    >
+                      <h3 className="font-semibold sm:col-span-2">
+                        {counter ? "Counter offer" : "Monthly rent offer"}
+                      </h3>
+                      <Label>
+                        Monthly rent (₹)
+                        <Input
+                          name="amount"
+                          type="number"
+                          min="1"
+                          max="10000000"
+                          step="0.01"
+                          required
+                          defaultValue={
+                            counter ? counter.amountPaise / 100 : ""
+                          }
+                        />
+                      </Label>
+                      <Label>
+                        Expected move-in date
+                        <Input
+                          name="move"
+                          type="date"
+                          required
+                          min={new Date().toISOString().slice(0, 10)}
+                        />
+                      </Label>
+                      <Label>
+                        Stay duration (months)
+                        <Input
+                          name="months"
+                          type="number"
+                          min="1"
+                          max="120"
+                          defaultValue="12"
+                          required
+                        />
+                      </Label>
+                      <Label>
+                        Remarks (optional)
+                        <Textarea name="remarks" maxLength={500} />
+                      </Label>
+                      <p className="text-sm sm:col-span-2">
+                        Accepting an offer does not reserve the room or change
+                        its advertised rent.
+                      </p>
+                      <Button disabled={busy} type="submit">
+                        Submit offer
+                      </Button>
+                    </form>
+                  )}
                 <div
                   className="my-4 max-h-[55dvh] min-h-48 space-y-3 overflow-y-auto rounded-lg bg-muted/40 p-3"
                   aria-label="Conversation messages"
@@ -533,70 +635,6 @@ export function Messages() {
                   })}
                   <div ref={bottom} />
                 </div>
-                {thread.negotiable && (
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setCounter(null)
-                      setShowOffer((v) => !v)
-                    }}
-                  >
-                    Make an Offer
-                  </Button>
-                )}
-                {showOffer && (
-                  <form
-                    className="my-4 grid gap-3 rounded-lg border p-4 sm:grid-cols-2"
-                    onSubmit={offerSubmit}
-                  >
-                    <h3 className="font-semibold sm:col-span-2">
-                      {counter ? "Counter offer" : "Monthly rent offer"}
-                    </h3>
-                    <Label>
-                      Monthly rent (₹)
-                      <Input
-                        name="amount"
-                        type="number"
-                        min="1"
-                        max="10000000"
-                        step="0.01"
-                        required
-                        defaultValue={counter ? counter.amountPaise / 100 : ""}
-                      />
-                    </Label>
-                    <Label>
-                      Expected move-in date
-                      <Input
-                        name="move"
-                        type="date"
-                        required
-                        min={new Date().toISOString().slice(0, 10)}
-                      />
-                    </Label>
-                    <Label>
-                      Stay duration (months)
-                      <Input
-                        name="months"
-                        type="number"
-                        min="1"
-                        max="120"
-                        defaultValue="12"
-                        required
-                      />
-                    </Label>
-                    <Label>
-                      Remarks (optional)
-                      <Textarea name="remarks" maxLength={500} />
-                    </Label>
-                    <p className="text-sm sm:col-span-2">
-                      Accepting an offer does not reserve the room or change its
-                      advertised rent.
-                    </p>
-                    <Button disabled={busy} type="submit">
-                      Submit offer
-                    </Button>
-                  </form>
-                )}
                 <form className="mt-4 flex items-end gap-2" onSubmit={send}>
                   <Textarea
                     aria-label="Message"

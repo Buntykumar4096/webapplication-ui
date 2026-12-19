@@ -101,9 +101,9 @@ test("cards remain public, details require login and return to the QR room", asy
   await page.getByLabel("City or locality").fill("Patna")
   await page.getByRole("button", { name: "Search rooms", exact: true }).click()
   await page
-    .getByRole("button", { name: "View Login gated room", exact: true })
+    .getByRole("link", { name: "View Login gated room", exact: true })
     .click()
-  await expect(page).toHaveURL(/account\?returnTo=/)
+  await expect(page).toHaveURL(/rooms\/95$/)
   expect(f.details()).toBe(0)
   await page.goto("/rooms/95?via=qr")
   await expect(

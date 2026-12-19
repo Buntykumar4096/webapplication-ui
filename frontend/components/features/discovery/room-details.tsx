@@ -6,7 +6,6 @@ import { ChatOwner } from "@/components/features/communication/chat-owner"
 import Link from "next/link"
 import { Heart, MapPin } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { RoomLocationDetails } from "./room-location-details"
 import { RoomGallery } from "@/components/shared/room-gallery"
 import { formatRent } from "@/lib/format"
@@ -17,15 +16,13 @@ export function RoomDetails({
   user,
   saved,
   onSave,
-  onClose,
-  standalone = false,
+  intent,
 }: {
   room: Room
   user: User | null
   saved: boolean
   onSave: () => void
-  onClose: () => void
-  standalone?: boolean
+  intent?: string | null
 }) {
   const t = useT()
 
@@ -42,11 +39,7 @@ export function RoomDetails({
         <p className="mb-3 text-xs font-bold tracking-wide text-primary">
           {t(room.type)}
         </p>
-        {standalone ? (
-          <h1 className="text-3xl font-bold">{room.title}</h1>
-        ) : (
-          <DialogTitle>{room.title}</DialogTitle>
-        )}
+        <h1 className="text-3xl font-bold">{room.title}</h1>
         <p className="mt-3 flex items-center gap-1 text-sm text-muted-foreground">
           <MapPin className="size-4" />
           {room.locality}, {room.city}
@@ -67,6 +60,22 @@ export function RoomDetails({
             {t("/ month")}
           </small>
         </p>
+        <section
+          aria-label={t("Contact owner")}
+          className="mb-6 rounded-xl border border-primary/30 bg-primary/5 p-4"
+        >
+          <p className="mb-3 font-semibold text-primary">
+            {t(room.negotiable ? "Negotiable rent" : "Fixed rent")}
+          </p>
+          <ChatOwner
+            key={room.id}
+            roomId={room.id}
+            loggedIn={!!user}
+            negotiable={room.negotiable === true}
+            available={room.status !== "BOOKED"}
+            intent={intent}
+          />
+        </section>
         {room.description && (
           <section
             className="mb-6 rounded-lg border border-border bg-muted/50 p-4"
@@ -81,16 +90,6 @@ export function RoomDetails({
           </section>
         )}
         <div className="grid gap-3">
-          <p className="text-sm">
-            {room.negotiable
-              ? "Negotiable rent / बातचीत संभव"
-              : "Fixed rent / तय किराया"}
-          </p>
-          <ChatOwner
-            roomId={room.id}
-            loggedIn={!!user}
-            negotiable={room.negotiable === true}
-          />
           <Button
             variant="outline"
             size="lg"
@@ -107,34 +106,13 @@ export function RoomDetails({
           >
             {t("Report this room")}
           </Link>
-          {!standalone && (
-            <Link
-              href={`/rooms/${room.id}`}
-              className="text-center text-sm text-primary underline"
-            >
-              {t("Open room page")}
-            </Link>
-          )}
         </div>
       </div>
     </>
   )
-  if (standalone)
-    return (
-      <article className="mx-auto grid max-w-6xl overflow-hidden rounded-xl border border-border bg-card md:grid-cols-2">
-        {content}
-      </article>
-    )
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
-    >
-      <DialogContent className="max-w-3xl sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        {content}
-      </DialogContent>
-    </Dialog>
+    <article className="mx-auto grid max-w-6xl overflow-hidden rounded-xl border border-border bg-card md:grid-cols-2">
+      {content}
+    </article>
   )
 }

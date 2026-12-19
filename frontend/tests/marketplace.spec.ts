@@ -140,7 +140,7 @@ test("owner and tenant workflows survive the frontend migration", async ({
   ).toBeVisible()
   await page.getByRole("link", { name: "My rooms", exact: true }).click()
   await expect(
-    page.getByRole("button", { name: title, exact: true })
+    page.getByRole("link", { name: title, exact: true })
   ).toBeVisible()
   const photo = page.getByRole("img", { name: title, exact: true })
   await expect(photo).toHaveAttribute("src", /^blob:/)
@@ -180,7 +180,7 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await page.getByLabel("Monthly budget").fill("7000")
   await page.getByRole("button", { name: "Search rooms", exact: true }).click()
   await expect(
-    page.getByRole("button", { name: `View ${title}`, exact: true })
+    page.getByRole("link", { name: `View ${title}`, exact: true })
   ).toBeVisible()
   await page
     .getByRole("button", { name: "Search near me", exact: true })
@@ -190,12 +190,14 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await expect(
     page.getByRole("button", { name: `Unsave ${title}`, exact: true })
   ).toHaveAttribute("aria-pressed", "true")
-  await page.getByRole("button", { name: `View ${title}`, exact: true }).click()
-  await expect(page.getByRole("dialog")).toBeVisible()
+  await page.getByRole("link", { name: `View ${title}`, exact: true }).click()
+  await expect(
+    page.getByRole("heading", { name: title, exact: true })
+  ).toBeVisible()
   await expect(
     page.getByRole("button", { name: "Show owner contact" })
   ).toHaveCount(0)
-  await page.keyboard.press("Escape")
+  await page.goBack()
   await expect(page.getByRole("dialog")).toHaveCount(0)
   await page.getByRole("button", { name: /Saved \(1\)/ }).click()
   await expect(
@@ -204,7 +206,7 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await page.reload()
   await page.getByRole("button", { name: /Saved \(1\)/ }).click()
   await expect(
-    page.getByRole("button", { name: `View ${title}`, exact: true })
+    page.getByRole("link", { name: `View ${title}`, exact: true })
   ).toBeVisible()
 
   await page.setViewportSize({ width: 390, height: 844 })
@@ -239,7 +241,7 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await expect(page).toHaveURL("http://127.0.0.1:3100/")
   await page.goto("/profile")
   await expect(
-    page.getByRole("button", { name: title, exact: true })
+    page.getByRole("link", { name: title, exact: true })
   ).toBeVisible()
   await context.clearPermissions()
   const ownerId = `SELECT user_id FROM users WHERE email = '${ownerEmail}'`
@@ -289,16 +291,16 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await page.getByLabel("City or locality").fill("Jamui")
   await page.getByRole("button", { name: "Search rooms", exact: true }).click()
   await expect(
-    page.getByRole("button", { name: `View ${title} manual`, exact: true })
+    page.getByRole("link", { name: `View ${title} manual`, exact: true })
   ).toBeVisible()
   await page
-    .getByRole("button", { name: `View ${title} manual`, exact: true })
+    .getByRole("link", { name: `View ${title} manual`, exact: true })
     .click()
-  await expect(page.getByRole("dialog")).toContainText(
+  await expect(page.locator("article").first()).toContainText(
     "House 12, Main Road, Simaria"
   )
-  await expect(page.getByRole("dialog")).toContainText("811307")
-  await page.keyboard.press("Escape")
+  await expect(page.locator("article").first()).toContainText("811307")
+  await page.goBack()
   await page.route("**/api/v1/locations/reverse?*", (route) =>
     route.fulfill({
       json: {
@@ -318,7 +320,7 @@ test("owner and tenant workflows survive the frontend migration", async ({
     page.getByRole("status", { name: "Nearby search location" })
   ).toContainText("Simaria, Jamui, Bihar")
   await expect(
-    page.getByRole("button", { name: `View ${title} manual`, exact: true })
+    page.getByRole("link", { name: `View ${title} manual`, exact: true })
   ).toBeVisible()
   await page.getByRole("button", { name: "Log out", exact: true }).click()
   await expect(
