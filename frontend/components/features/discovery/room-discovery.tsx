@@ -15,7 +15,6 @@ import {
   Search,
   UserRound,
 } from "lucide-react"
-import { Brand } from "@/components/shell/brand"
 import { PageHeader } from "@/components/shell/page-header"
 import { RoomCard } from "@/components/shared/room-card"
 import { EmptyState } from "@/components/shared/empty-state"
@@ -319,8 +318,7 @@ export default function RoomDiscovery() {
         </Button>
       </section>
       <footer className="border-t border-border bg-background">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-5 px-4 py-7 sm:px-6">
-          <Brand />
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
           <Link href="/feedback" className="text-sm font-semibold text-primary">
             {t("Feedback")}
           </Link>
