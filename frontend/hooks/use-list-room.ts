@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react"
 import { useCurrentUser } from "@/hooks/use-current-user"
 import { useT } from "@/components/shared/app-preferences"
 import { createRoom, reverseAddress } from "@/lib/rooms/room-api"
+import { roomTypes } from "@/config/room-options"
+import { normalizeBadges } from "@/config/room-badges"
 import type { Coordinates } from "@/types"
 import { api, ApiError } from "@/lib/api"
 
@@ -34,6 +36,7 @@ const initial: ListingForm = {
 export function useListRoom(editId?: number) {
   const t = useT()
   const account = useCurrentUser()
+  const [otherType, setOtherType] = useState("")
   const [form, setForm] = useState(initial)
   const [photos, setPhotos] = useState<RoomPhoto[]>([])
   const [error, setError] = useState("")
@@ -67,7 +70,7 @@ export function useListRoom(editId?: number) {
         const p = data.property
         setForm({
           title: p.title,
-          type: p.type,
+          type: roomTypes.includes(p.type) ? p.type : "Other",
           city: p.city,
           locality: p.locality,
           address: p.address || "",
@@ -76,7 +79,8 @@ export function useListRoom(editId?: number) {
           contact: p.contactPhone || "",
           description: p.description || "",
         })
-        setBadges(p.badges || [])
+        setOtherType(roomTypes.includes(p.type) ? "" : p.type)
+        setBadges(normalizeBadges(p.badges || []))
         setContactConsent(p.contactConsent)
         setShareLocation(p.locationShared === true)
         setCoordinates(
@@ -283,6 +287,8 @@ export function useListRoom(editId?: number) {
     const issues: Record<string, string> = {}
     if (!form.title.trim()) issues.title = "Enter the room title."
     if (!form.type) issues.type = "Select a room type."
+    if (form.type === "Other" && !otherType.trim())
+      issues.type = "Enter the other room type."
     if (!form.rent.trim()) issues.rent = "Enter the monthly rent."
     else if (!Number.isFinite(paise) || paise <= 0 || paise > 1000000000)
       issues.rent = "Enter a monthly rent between ₹1 and ₹1,00,00,000."
@@ -329,7 +335,7 @@ export function useListRoom(editId?: number) {
           [
             JSON.stringify({
               title: form.title.trim(),
-              type: form.type,
+              type: form.type === "Other" ? otherType.trim() : form.type,
               city: form.city.trim(),
               locality: form.locality.trim(),
               address: form.address.trim() || null,
@@ -341,7 +347,7 @@ export function useListRoom(editId?: number) {
               latitude: coordinates?.latitude ?? null,
               longitude: coordinates?.longitude ?? null,
               contactPhone: form.contact || null,
-              contactConsent: !!form.contact && contactConsent,
+              contactConsent: false,
             }),
           ],
           { type: "application/json" }
@@ -395,6 +401,8 @@ export function useListRoom(editId?: number) {
     fieldErrors,
     success,
     createdId,
+    otherType,
+    setOtherType,
     contactConsent,
     setContactConsent,
     coordinates,

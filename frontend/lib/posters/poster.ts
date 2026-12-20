@@ -1,8 +1,10 @@
-﻿import type { Room } from "@/types"
+﻿import { normalizeBadges, badgeLabel } from "@/config/room-badges"
+import type { Room } from "@/types"
 
-export type PosterSize = "A4" | "A5"
+export type PosterSize = "A4" | "A5" | "A4-2"
 export type PosterTone = "color" | "mono"
 export const paperSizes = {
+  "A4-2": { widthMm: 210, heightMm: 297, width: 2480, height: 3508 },
   A4: { widthMm: 210, heightMm: 297, width: 2480, height: 3508 },
   A5: { widthMm: 148, heightMm: 210, width: 1748, height: 2480 },
 } as const
@@ -51,7 +53,8 @@ export async function renderPoster(
   room: Room,
   size: PosterSize,
   tone: PosterTone,
-  origin: string
+  origin: string,
+  selectedBadges?: string[]
 ) {
   const [module, logo] = await Promise.all([
     import("qrcode-generator"),
@@ -103,6 +106,110 @@ export async function renderPoster(
     ctx.fillStyle = color
     ctx.fillText(value, 620, y, maxWidth)
   }
+  if (size === "A4-2") {
+    // Each copy fills one 210 x 148.5 mm half of an A4 sheet.
+    const halfHeight = 877
+    ctx.clearRect(0, 0, 1240, height)
+    ctx.fillStyle = "#fff"
+    ctx.fillRect(0, 0, 1240, height)
+    for (let copy = 0; copy < 2; copy++) {
+      ctx.save()
+      ctx.translate(0, copy * halfHeight)
+      ctx.strokeStyle = green
+      ctx.lineWidth = 4
+      ctx.strokeRect(30, 25, 1180, halfHeight - 50)
+      ctx.save()
+      if (tone === "mono") ctx.filter = "grayscale(1) contrast(1.5)"
+      ctx.drawImage(logo, 85, 35, 620, 207)
+      ctx.restore()
+      ctx.fillStyle = tone === "mono" ? "#fff" : green
+      ctx.fillRect(65, 230, 660, 165)
+      if (tone === "mono") {
+        ctx.strokeStyle = ink
+        ctx.strokeRect(65, 230, 660, 165)
+      }
+      ctx.textAlign = "center"
+      ctx.font = '900 125px "KamrawalaPoster",sans-serif'
+      ctx.fillStyle = tone === "mono" ? ink : "#fff"
+      ctx.fillText("TO-LET", 395, 322)
+      function line(
+        value: string,
+        x: number,
+        y: number,
+        font: number,
+        max: number
+      ) {
+        let f = font
+        ctx.font = "700 " + f + 'px "KamrawalaPoster",sans-serif'
+        while (ctx.measureText(value).width > max && f > 20) {
+          f--
+          ctx.font = "700 " + f + 'px "KamrawalaPoster",sans-serif'
+        }
+        ctx.fillStyle = ink
+        ctx.fillText(value, x, y, max)
+      }
+      line(
+        "\u0905\u092c \u0906\u092a \u0915\u092e\u0930\u093e \u0928\u0939\u0940\u0902,",
+        395,
+        450,
+        40,
+        640
+      )
+      line(
+        "\u0915\u092e\u0930\u093e \u0906\u092a\u0915\u094b \u0922\u0942\u0902\u0922\u0947\u0917\u093e!",
+        395,
+        510,
+        40,
+        640
+      )
+      line(room.type, 395, 590, 46, 640)
+      line(room.locality + ", " + room.city, 395, 655, 30, 640)
+      const badges = normalizeBadges(selectedBadges ?? room.badges).map(
+        badgeLabel
+      )
+      for (let i = 0; i < badges.length; i++)
+        line(badges[i], 395, 685 + i * 22, 22, 640)
+      const quiet = 4,
+        count = qr.getModuleCount(),
+        cell = Math.floor((340 * scale) / (count + quiet * 2)),
+        pixels = (count + quiet * 2) * cell,
+        x = Math.round(815 * scale),
+        y = Math.round((copy * halfHeight + 260) * scale)
+      ctx.save()
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.imageSmoothingEnabled = false
+      ctx.fillStyle = "#fff"
+      ctx.fillRect(x, y, pixels, pixels)
+      ctx.fillStyle = "#000"
+      for (let r = 0; r < count; r++)
+        for (let c = 0; c < count; c++)
+          if (qr.isDark(r, c))
+            ctx.fillRect(
+              x + (c + quiet) * cell,
+              y + (r + quiet) * cell,
+              cell,
+              cell
+            )
+      ctx.restore()
+      line("Scan to view room", 980, 660, 30, 390)
+      line("Photos & availability", 980, 710, 24, 390)
+      ctx.fillStyle = green
+      ctx.fillRect(33, halfHeight - 90, 1174, 62)
+      ctx.font = '800 38px "KamrawalaPoster",sans-serif'
+      ctx.fillStyle = "#fff"
+      ctx.fillText("Kamrawala.com", 620, halfHeight - 55)
+      ctx.restore()
+    }
+    ctx.strokeStyle = "#aaa"
+    ctx.lineWidth = 1
+    ctx.setLineDash([8, 8])
+    ctx.beginPath()
+    ctx.moveTo(20, halfHeight)
+    ctx.lineTo(1220, halfHeight)
+    ctx.stroke()
+    ctx.setLineDash([])
+    return canvas
+  }
   if (tone === "color") {
     ctx.fillStyle = green
     ctx.fillRect(60, 340, 1120, 260)
@@ -116,10 +223,15 @@ export async function renderPoster(
   text("अब आप कमरा नहीं,", 677, 58)
   text("कमरा आपको ढूंढेगा!", 762, 58)
   text(room.type, 875, 68)
-  const rent = new Intl.NumberFormat("en-IN", {
-    maximumFractionDigits: 2,
-  }).format(room.monthlyRentPaise / 100)
-  text(`₹${rent} / Month`, 975, 76, 1060, green, 900)
+  text(
+    normalizeBadges(selectedBadges ?? room.badges)
+      .map(badgeLabel)
+      .join(" � "),
+    975,
+    42,
+    1060,
+    green
+  )
   text(`${room.locality}, ${room.city}`, 1060, 40)
   // QR is always pure black on white. At least four quiet-zone modules on each side.
   const count = qr.getModuleCount(),
@@ -263,7 +375,7 @@ export function printPoster(canvas: HTMLCanvasElement, size: PosterSize) {
   }
   doc.open()
   doc.write(
-    `<!doctype html><html><head><title>Kamrawala To-Let Poster</title><style>@page{size:${size} portrait;margin:0}html,body{margin:0;padding:0;background:white;width:${paperSizes[size].widthMm}mm;height:${paperSizes[size].heightMm}mm}img{display:block;width:${paperSizes[size].widthMm}mm;height:${paperSizes[size].heightMm}mm;object-fit:contain;print-color-adjust:exact;-webkit-print-color-adjust:exact}</style></head><body></body></html>`
+    `<!doctype html><html><head><title>Kamrawala To-Let Poster</title><style>@page{size:${size === "A4-2" ? "A4" : size} portrait;margin:0}html,body{margin:0;padding:0;background:white;width:${paperSizes[size].widthMm}mm;height:${paperSizes[size].heightMm}mm}img{display:block;width:${paperSizes[size].widthMm}mm;height:${paperSizes[size].heightMm}mm;object-fit:contain;print-color-adjust:exact;-webkit-print-color-adjust:exact}</style></head><body></body></html>`
   )
   doc.close()
   const image = doc.createElement("img")

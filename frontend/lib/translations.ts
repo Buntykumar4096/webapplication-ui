@@ -1,4 +1,13 @@
 export const hindi: Record<string, string> = {
+  "Only for girls": "केवल लड़कियों के लिए",
+  "Only for boys": "केवल लड़कों के लिए",
+  "Family only": "केवल परिवार",
+  "Bachelor only": "केवल बैचलर",
+  "Other room type": "अन्य कमरे का प्रकार",
+  "Other room highlight": "अन्य विशेषता",
+  "Highlights on poster": "पोस्टर पर विशेषताएँ",
+  "A4 - 2 half-page posters": "A4 - 2 आधे पेज के पोस्टर",
+  Success: "सफल",
   "Forgot password?": "पासवर्ड भूल गए?",
   "Continue with Google": "Google से जारी रखें",
   "Verify your email": "अपना ईमेल सत्यापित करें",

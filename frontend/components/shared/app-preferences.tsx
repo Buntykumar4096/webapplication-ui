@@ -8,7 +8,7 @@ import {
   useCallback,
   useSyncExternalStore,
 } from "react"
-import { Moon, Sun, X } from "lucide-react"
+import { Moon, Sun, X, CheckCircle2 } from "lucide-react"
 import { hindi } from "@/lib/translations"
 import { Button } from "@/components/ui/button"
 
@@ -72,9 +72,15 @@ export function AppPreferences({ children }: { children: React.ReactNode }) {
       {message && (
         <div
           role="status"
-          className="fixed right-4 bottom-24 left-4 z-[70] flex items-center gap-3 rounded-lg border border-primary bg-card p-4 text-foreground shadow-soft sm:bottom-5 sm:left-auto sm:max-w-md"
+          className="fixed right-4 bottom-24 left-4 z-[100] flex items-center gap-4 rounded-2xl border border-primary/20 bg-card p-5 text-foreground shadow-2xl sm:bottom-6 sm:left-auto sm:w-96"
         >
-          <span>{t(message)}</span>
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+            <CheckCircle2 className="size-6" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{t("Success")}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t(message)}</p>
+          </div>
           <Button
             size="icon"
             variant="ghost"

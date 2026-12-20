@@ -54,7 +54,7 @@ async function mockApi(page: Page, signedIn = true) {
       return route.fulfill({
         json: {
           property: {
-            badges: ["No Deposit", "Pet Friendly"],
+            badges: ["Family Only", "Girls Only"],
             title: room.title,
             type: "Single Room",
             city: room.city,
@@ -127,16 +127,16 @@ test("owner edit loads existing details and saves retained photos", async ({
     .getByRole("button", { name: "Room highlights (2)", exact: true })
     .click()
   await expect(
-    page.getByRole("checkbox", { name: "No Deposit", exact: true })
+    page.getByRole("checkbox", { name: "Family only", exact: true })
   ).toBeChecked()
   await expect(
-    page.getByRole("checkbox", { name: "Pet Friendly", exact: true })
+    page.getByRole("checkbox", { name: "Only for girls", exact: true })
   ).toBeChecked()
   await page
-    .getByRole("checkbox", { name: "Pet Friendly", exact: true })
+    .getByRole("checkbox", { name: "Only for girls", exact: true })
     .uncheck()
   await page
-    .getByRole("checkbox", { name: "Food Included", exact: true })
+    .getByRole("checkbox", { name: "Only for boys", exact: true })
     .check()
   await page.keyboard.press("Escape")
   await page.getByLabel("Room title", { exact: false }).fill("Updated room")
@@ -151,7 +151,7 @@ test("owner edit loads existing details and saves retained photos", async ({
   expect(request.postDataBuffer()?.toString()).toContain("retainedPhotoIds")
   expect(request.postDataBuffer()?.toString()).toContain("Updated room")
   expect(request.postDataBuffer()?.toString()).toContain(
-    '"badges":["No Deposit","Food Included"]'
+    '"badges":["Family Only","Boys Only"]'
   )
   await expect(
     page.getByText("Room updated successfully.", { exact: true })

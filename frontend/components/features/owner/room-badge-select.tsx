@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { useT } from "@/components/shared/app-preferences"
-import { roomBadges } from "@/config/room-badges"
+import { Input } from "@/components/ui/input"
+import { roomBadges, customBadgePrefix, badgeLabel } from "@/config/room-badges"
 
 export function RoomBadgeSelect({
   value,
@@ -15,6 +16,8 @@ export function RoomBadgeSelect({
   value: string[]
   onChange: (value: string[]) => void
 }) {
+  const custom = value.find((v) => v.startsWith(customBadgePrefix))
+  const [other, setOther] = useState(false)
   const t = useT()
   const id = useId()
   const [open, setOpen] = useState(false)
@@ -65,6 +68,25 @@ export function RoomBadgeSelect({
         </span>
         <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
       </Button>
+      {(other || custom !== undefined) && (
+        <div className="mt-3">
+          <Label htmlFor={`${id}-other`}>{t("Other room highlight")}</Label>
+          <Input
+            id={`${id}-other`}
+            className="mt-2"
+            value={custom?.slice(customBadgePrefix.length) || ""}
+            maxLength={60}
+            onChange={(e) =>
+              onChange([
+                ...value.filter((v) => !v.startsWith(customBadgePrefix)),
+                ...(e.target.value
+                  ? [customBadgePrefix + e.target.value.replace(/[|\r\n]/g, "")]
+                  : []),
+              ])
+            }
+          />
+        </div>
+      )}
       {open && (
         <div
           id={id}
@@ -87,9 +109,27 @@ export function RoomBadgeSelect({
                   )
                 }
               />
-              <span>{t(badge)}</span>
+              <span>{t(badgeLabel(badge))}</span>
             </Label>
           ))}
+          <Label
+            className="flex min-h-11 cursor-pointer items-center gap-3 rounded px-3 py-2 hover:bg-muted"
+            htmlFor={`${id}-other-toggle`}
+          >
+            <Checkbox
+              id={`${id}-other-toggle`}
+              checked={other || custom !== undefined}
+              onCheckedChange={(checked) => {
+                setOther(checked === true)
+                if (checked === true) setOpen(false)
+                if (!checked)
+                  onChange(
+                    value.filter((v) => !v.startsWith(customBadgePrefix))
+                  )
+              }}
+            />
+            {t("Other")}
+          </Label>
         </div>
       )}
     </fieldset>

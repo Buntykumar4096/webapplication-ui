@@ -36,3 +36,9 @@ V10 adds `property_qr_visits` with only property ID, UTC date and aggregate visi
 - Existing discovery, owner editing/gallery, search filters and responsive tests remain part of validation. jsQR is a development-only independent decoder, not shipped in application bundles.
 
 Upstream: https://github.com/kazuhikoarase/qrcode-generator/tree/master/js and https://github.com/google/fonts/tree/main/ofl/notosansdevanagari .
+
+## Half-page printing and eligibility highlights
+
+Choose **A4 - 2 half-page posters** to download or print one 210 x 297 mm sheet containing two landscape copies, each 210 x 148.5 mm. A dotted middle cut line separates them. Both copies have their own identical permanent QR, with its quiet zone preserved. A4 and A5 single-poster exports remain available. Poster exports no longer show rent; scanning shows current listing details.
+
+Owners can select girls/boys/family/bachelor highlights for the poster independently. A saved custom listing highlight is also available. These selections are used only for the generated poster and are never stored as poster images. PNG, PDF and direct print use the same layout.

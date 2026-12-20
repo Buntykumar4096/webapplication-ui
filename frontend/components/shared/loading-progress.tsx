@@ -13,7 +13,15 @@ import {
 
 export function useLoadingProgress(active: boolean, label = "Loading…") {
   useEffect(() => {
-    if (active) return beginProgress(label)
+    if (!active) return
+    let finish: (() => void) | undefined
+    const timer = setTimeout(() => {
+      finish = beginProgress(label)
+    }, 180)
+    return () => {
+      clearTimeout(timer)
+      finish?.()
+    }
   }, [active, label])
 }
 function NavigationObserver() {

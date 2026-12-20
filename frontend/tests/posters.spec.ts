@@ -245,6 +245,16 @@ test("normal room links and Do Not Track do not write QR analytics", async ({
 test("poster is offered after listing; pending listing warns before printing", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    const original = CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText = function (
+      ...args: Parameters<CanvasRenderingContext2D["fillText"]>
+    ) {
+      const target = window as unknown as { posterText?: string[] }
+      ;(target.posterText ??= []).push(args[0])
+      return original.apply(this, args)
+    }
+  })
   await mock(page, { ...room, moderationStatus: "PENDING_REVIEW" })
   await page.goto("/profile")
   await page.getByRole("button", { name: "Generate To-Let Poster" }).click()
@@ -380,3 +390,91 @@ test("poster controls and preview fit a 320px phone", async ({ page }) => {
     )
   ).toBe(true)
 })
+
+for (const tone of ["Color", "Ink-saving black & white"])
+  test(
+    "A4 two-up " + tone + " has two independently scannable QR codes",
+    async ({ page }, testInfo) => {
+      await page.addInitScript(() => {
+        const original = CanvasRenderingContext2D.prototype.fillText
+        CanvasRenderingContext2D.prototype.fillText = function (
+          ...args: Parameters<CanvasRenderingContext2D["fillText"]>
+        ) {
+          const target = window as unknown as { posterText?: string[] }
+          ;(target.posterText ??= []).push(args[0])
+          return original.apply(this, args)
+        }
+      })
+      await mock(page, {
+        ...room,
+        badges: ["Girls Only", "Other: Near college"],
+      } as typeof room)
+      await page.goto("/profile")
+      await page
+        .getByRole("button", { name: "Generate To-Let Poster", exact: true })
+        .click()
+      await page.getByLabel("Paper size").click()
+      await page
+        .getByRole("option", { name: "A4 - 2 half-page posters", exact: true })
+        .click()
+      if (tone !== "Color") {
+        await page.getByLabel("Poster color").click()
+        await page.getByRole("option", { name: tone, exact: true }).click()
+      }
+      await expect(
+        page.getByRole("checkbox", { name: "Only for girls", exact: true })
+      ).toBeChecked()
+      await page
+        .getByRole("checkbox", { name: "Near college", exact: true })
+        .uncheck()
+      const preview = page.getByTestId("poster-preview")
+      await expect(preview).toBeVisible()
+      await page.waitForTimeout(300)
+      const src = (await preview.getAttribute("src"))!
+      const drawn = await page.evaluate(
+        () => (window as unknown as { posterText: string[] }).posterText
+      )
+      expect(drawn.some((text) => /5,000|5000|6,500/.test(text))).toBe(false)
+      expect(drawn).toContain("Only for girls")
+      for (const half of [0, 1]) {
+        const crop = await page.evaluate(
+          async ({ src, half }) => {
+            const img = new Image()
+            img.src = src
+            await img.decode()
+            const c = document.createElement("canvas")
+            c.width = 1240
+            c.height = 877
+            c.getContext("2d")!.drawImage(
+              img,
+              0,
+              half * 1754,
+              2480,
+              1754,
+              0,
+              0,
+              1240,
+              877
+            )
+            return c.toDataURL("image/png")
+          },
+          { src, half }
+        )
+        await decode(page, crop, 1240)
+      }
+      const download = page.waitForEvent("download")
+      await page
+        .getByRole("button", { name: "Download PDF", exact: true })
+        .click()
+      const pdf = await download,
+        path = testInfo.outputPath("two-up.pdf")
+      await pdf.saveAs(path)
+      expect((await readFile(path)).toString("latin1")).toContain(
+        "/MediaBox [0 0 595.276 841.890]"
+      )
+      await page.screenshot({
+        path: testInfo.outputPath("two-up-preview.png"),
+        fullPage: true,
+      })
+    }
+  )

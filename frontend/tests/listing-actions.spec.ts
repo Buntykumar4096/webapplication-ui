@@ -12,12 +12,7 @@ const offered = {
     imageUrl: null,
     status: "PUBLISHED",
     createdAt: "2026-12-19T00:00:00Z",
-    badges: [
-      "Girls Only",
-      "No Brokerage",
-      "Negotiable",
-      "Electricity Charges Extra",
-    ],
+    badges: ["Girls Only", "Boys Only", "Family Only", "Bachelors Only"],
     negotiable: true,
     locationShared: false,
   },
@@ -164,10 +159,10 @@ test("badges wrap on mobile and chat has no separate negotiation controls", asyn
   const card = page.getByRole("article", { name: offered.title })
   const highlights = card.getByRole("list", { name: "Room highlights" })
   await expect(
-    highlights.getByText("Girls Only", { exact: true })
+    highlights.getByText("Only for girls", { exact: true })
   ).toBeVisible()
   await expect(
-    highlights.getByText("Electricity Charges Extra", { exact: true })
+    highlights.getByText("Bachelor only", { exact: true })
   ).toBeVisible()
   await expect(highlights.getByRole("listitem")).toHaveCount(4)
   await expect(
@@ -253,13 +248,20 @@ for (const width of [375, 768])
       })
       await expect(group.getByRole("checkbox")).toHaveCount(0)
       await trigger.click()
-      await expect(group.getByRole("checkbox")).toHaveCount(14)
+      await expect(group.getByRole("checkbox")).toHaveCount(5)
       await expect(
         page.locator("input[placeholder], textarea[placeholder]")
       ).toHaveCount(0)
       for (const badge of roomBadges) {
         const checkbox = group.getByRole("checkbox", {
-          name: badge,
+          name: (
+            {
+              "Girls Only": "Only for girls",
+              "Boys Only": "Only for boys",
+              "Family Only": "Family only",
+              "Bachelors Only": "Bachelor only",
+            } as Record<string, string>
+          )[badge],
           exact: true,
         })
         await expect(checkbox).not.toBeChecked()
@@ -267,17 +269,17 @@ for (const width of [375, 768])
         await expect(checkbox).toBeChecked()
       }
       await group
-        .getByRole("checkbox", { name: "Girls Only", exact: true })
+        .getByRole("checkbox", { name: "Only for girls", exact: true })
         .uncheck()
       await expect(
-        group.getByRole("checkbox", { name: "Girls Only", exact: true })
+        group.getByRole("checkbox", { name: "Only for girls", exact: true })
       ).not.toBeChecked()
       await page.keyboard.press("Escape")
       await expect(group.getByRole("checkbox")).toHaveCount(0)
       await expect(group.getByRole("button")).toBeFocused()
       await group.getByRole("button").click()
       await expect(
-        group.getByRole("checkbox", { name: "Pet Friendly", exact: true })
+        group.getByRole("checkbox", { name: "Only for boys", exact: true })
       ).toBeChecked()
       await page.getByLabel("Room title", { exact: false }).click()
       await expect(group.getByRole("checkbox")).toHaveCount(0)
@@ -294,7 +296,7 @@ for (const width of [375, 768])
       const list = page
         .getByRole("article", { name: offered.title })
         .getByRole("list", { name: "Room highlights" })
-      await expect(list.getByRole("listitem")).toHaveCount(14)
+      await expect(list.getByRole("listitem")).toHaveCount(4)
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth
@@ -306,3 +308,45 @@ for (const width of [375, 768])
       })
     }
   )
+
+test("Other room type and highlight are editable and phone sharing has no control", async ({
+  page,
+}) => {
+  await fixture(page)
+  await page.goto("/list-room")
+  await page.getByLabel("Room type", { exact: false }).first().click()
+  await page.getByRole("option", { name: "Other", exact: true }).click()
+  await page
+    .getByLabel("Other room type", { exact: true })
+    .fill("Studio with kitchen")
+  const group = page.getByRole("group", { name: "Room highlights (optional)" })
+  await group.getByRole("button").click()
+  await expect(group.getByRole("checkbox")).toHaveCount(5)
+  await group.getByRole("checkbox", { name: "Other", exact: true }).click()
+  await page
+    .getByLabel("Other room highlight", { exact: true })
+    .fill("Women working professionals")
+  await expect(page.getByLabel("Other room type", { exact: true })).toHaveValue(
+    "Studio with kitchen"
+  )
+  await expect(
+    page.getByLabel("Other room highlight", { exact: true })
+  ).toHaveValue("Women working professionals")
+  await expect(
+    page.getByText(
+      "Allow logged-in users to see my phone number to contact me.",
+      { exact: true }
+    )
+  ).toHaveCount(0)
+})
+test("homepage is usable while a sleeping backend refresh is pending", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/auth/refresh", () => new Promise(() => {}))
+  await page.goto("/")
+  await expect(
+    page.getByLabel("City or locality", { exact: true })
+  ).toBeVisible()
+  await page.getByLabel("City or locality", { exact: true }).fill("Patna")
+  await expect(page.getByTestId("loading-progress")).toHaveCount(0)
+})

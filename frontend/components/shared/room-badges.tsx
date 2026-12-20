@@ -1,10 +1,10 @@
 "use client"
 import { useT } from "@/components/shared/app-preferences"
-import { roomBadges } from "@/config/room-badges"
+import { normalizeBadges, badgeLabel } from "@/config/room-badges"
 
 export function RoomBadges({ badges }: { badges?: string[] }) {
   const t = useT()
-  const selected = roomBadges.filter((badge) => badges?.includes(badge))
+  const selected = normalizeBadges(badges)
   if (!selected.length) return null
   return (
     <ul
@@ -21,7 +21,7 @@ export function RoomBadges({ badges }: { badges?: string[] }) {
               : "border-primary/20 bg-primary/10 text-primary")
           }
         >
-          {t(badge)}
+          {t(badgeLabel(badge))}
         </li>
       ))}
     </ul>

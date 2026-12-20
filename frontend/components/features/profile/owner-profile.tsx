@@ -1,6 +1,6 @@
 "use client"
 
-import { useT } from "@/components/shared/app-preferences"
+import { usePreferences, useT } from "@/components/shared/app-preferences"
 
 import { useLoadingProgress } from "@/components/shared/loading-progress"
 import { useEffect, useState } from "react"
@@ -29,6 +29,7 @@ import type { Room } from "@/types"
 
 export default function OwnerProfile() {
   const t = useT()
+  const { notify } = usePreferences()
 
   const account = useCurrentUser()
   const router = useRouter()
@@ -117,6 +118,7 @@ export default function OwnerProfile() {
     setLoggingOut(true)
     try {
       await logout()
+      notify(t("Signed out successfully."))
       router.replace("/")
     } catch {
       setError(t("Unable to log out. Please try again."))

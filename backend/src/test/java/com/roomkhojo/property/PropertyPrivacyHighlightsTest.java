@@ -1,0 +1,6 @@
+package com.roomkhojo.property;
+import org.junit.jupiter.api.Test;import java.util.*;import static org.junit.jupiter.api.Assertions.*;import static org.mockito.Mockito.*;import com.roomkhojo.property.dto.PropertyBadges;import com.roomkhojo.property.service.PropertyService;import org.springframework.web.server.ResponseStatusException;
+class PropertyPrivacyHighlightsTest {
+ @Test void newHighlightsAcceptFourOptionsAndOneBoundedCustomLabel(){assertTrue(PropertyBadges.valid(List.of("Girls Only","Boys Only","Family Only","Bachelors Only","Other: Near college")));assertFalse(PropertyBadges.valid(List.of("Negotiable")));assertFalse(PropertyBadges.valid(List.of("Other: Test|Injection")));assertFalse(PropertyBadges.valid(List.of("Other: One","Other: Two")));assertEquals(List.of("Girls Only","Bachelors Only"),PropertyBadges.decode("Girls Only|No Deposit|Bachelors Allowed"));assertEquals(List.of("Other: Near college"),PropertyBadges.decode(PropertyBadges.encode(List.of("Other: Near college"))));}
+ @Test void phoneNumbersNeverReturnedEvenForLegacyListings(){PropertyService service=mock(PropertyService.class,CALLS_REAL_METHODS);var denied=assertThrows(ResponseStatusException.class,()->service.contact(12));assertEquals(404,denied.getStatusCode().value());}
+}

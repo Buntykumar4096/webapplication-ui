@@ -141,8 +141,7 @@ public class PropertyService {
 
     @Transactional(readOnly = true)
     public ContactResponse contact(long id) {
-        return new ContactResponse(repository.findContact(id).orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Owner has not enabled phone contact")));
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Phone numbers are private. Use in-app messaging.");
     }
 
     @Transactional(readOnly = true)

@@ -102,8 +102,10 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
             <div className="p-5">
               <h2 className="text-xl font-bold">{listing.form.title}</h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                {listing.form.type} · {listing.form.locality},{" "}
-                {listing.form.city}
+                {listing.form.type === "Other"
+                  ? listing.otherType
+                  : listing.form.type}{" "}
+                · {listing.form.locality}, {listing.form.city}
               </p>
               <p className="mt-4 text-xl font-bold">
                 {formatRent(Math.round(Number(listing.form.rent) * 100))}
@@ -199,6 +201,22 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                         label: type,
                       }))}
                     />
+                    {listing.form.type === "Other" && (
+                      <div className="mt-2">
+                        <Label htmlFor="other-room-type">
+                          {t("Other room type")}
+                        </Label>
+                        <Input
+                          id="other-room-type"
+                          className="mt-2"
+                          value={listing.otherType}
+                          onChange={(e) => listing.setOtherType(e.target.value)}
+                          maxLength={50}
+                          required
+                          aria-invalid={!!listing.fieldErrors.type}
+                        />
+                      </div>
+                    )}
                   </Field>
                   <Field
                     id="rent"
@@ -449,24 +467,6 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                       }
                     />
                   </Field>
-                  <div className="flex items-start gap-3 sm:col-span-2">
-                    <Checkbox
-                      id="contact-consent"
-                      className="mt-0.5"
-                      checked={listing.contactConsent}
-                      onCheckedChange={(value) =>
-                        listing.setContactConsent(value === true)
-                      }
-                    />
-                    <Label
-                      htmlFor="contact-consent"
-                      className="text-sm leading-relaxed font-normal text-muted-foreground"
-                    >
-                      {t(
-                        "Allow logged-in users to see my phone number to contact me."
-                      )}
-                    </Label>
-                  </div>
                   <Field
                     id="description"
                     label={t("Owner note (optional)")}

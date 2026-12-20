@@ -42,7 +42,7 @@ public class PropertyRepository {
                 .addValue("badges",com.roomkhojo.property.dto.PropertyBadges.encode(request.badges())).addValue("negotiable",request.negotiable() || request.badges().contains("Negotiable")).addValue("locationShared", request.locationShared()).addValue("latitude", request.latitude()).addValue("longitude", request.longitude())
                 .addValue("address", request.address() == null ? null : request.address().trim()).addValue("pinCode", request.pinCode())
                 .addValue("phone", request.contactPhone() == null || request.contactPhone().isBlank() ? null : request.contactPhone())
-                .addValue("consent", request.contactPhone() != null && !request.contactPhone().isBlank() && request.contactConsent());
+                .addValue("consent", false);
         KeyHolder keys = new GeneratedKeyHolder();
         jdbc.update("""
                 INSERT INTO properties(owner_user_id, title, category, city, locality, monthly_rent_paise,
@@ -187,7 +187,7 @@ public class PropertyRepository {
                 .addValue("description", request.description() == null ? "" : request.description().trim())
                 .addValue("badges",com.roomkhojo.property.dto.PropertyBadges.encode(request.badges())).addValue("negotiable",request.negotiable() || request.badges().contains("Negotiable")).addValue("locationShared", request.locationShared()).addValue("latitude", request.latitude()).addValue("longitude", request.longitude()).addValue("address", request.address())
                 .addValue("pin", request.pinCode()).addValue("phone", request.contactPhone() == null || request.contactPhone().isBlank() ? null : request.contactPhone())
-                .addValue("consent", request.contactPhone() != null && !request.contactPhone().isBlank() && request.contactConsent());
+                .addValue("consent", false);
         jdbc.update("""
                 UPDATE properties SET title=:title, category=:category, city=:city, locality=:locality, monthly_rent_paise=:rent,
                 description=:description, badges=:badges, negotiable=:negotiable, location_shared=:locationShared, latitude=:latitude, longitude=:longitude, address=:address, pin_code=:pin,

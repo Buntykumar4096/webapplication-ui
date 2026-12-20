@@ -125,10 +125,10 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await page
     .getByRole("button", { name: "Room highlights (0)", exact: true })
     .click()
-  await page.getByRole("checkbox", { name: "Girls Only", exact: true }).check()
   await page
-    .getByRole("checkbox", { name: "No Brokerage", exact: true })
+    .getByRole("checkbox", { name: "Only for girls", exact: true })
     .check()
+  await page.getByRole("checkbox", { name: "Family only", exact: true }).check()
   await page.keyboard.press("Escape")
   await page.getByLabel("City", { exact: false }).fill("E2E Patna")
   await page.getByLabel("Locality / area").fill("Test Area")
@@ -157,7 +157,7 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await expect(
     page
       .getByRole("list", { name: "Room highlights" })
-      .getByText("Girls Only", { exact: true })
+      .getByText("Only for girls", { exact: true })
   ).toBeVisible()
   const photo = page.getByRole("img", { name: title, exact: true })
   await expect(photo).toHaveAttribute("src", /^blob:/)
@@ -226,7 +226,7 @@ test("owner and tenant workflows survive the frontend migration", async ({
   await expect(
     page
       .getByRole("list", { name: "Room highlights" })
-      .getByText("No Brokerage", { exact: true })
+      .getByText("Family only", { exact: true })
   ).toBeVisible()
   await page.goBack()
   await expect(page.getByRole("dialog")).toHaveCount(0)

@@ -42,3 +42,11 @@ Formatting uses two spaces, double quotes, no semicolons and an 80-character pri
 Run `npm run lint`, `npm run typecheck`, `npm run format:check` and `npm run build` in `frontend`. `npm test` runs a headless Edge workflow against the production build on port 3100 and the local backend on 8080. The local MySQL setup from `scripts/start-local.ps1` must be running. The test creates two unique accounts and removes only their records and photos afterward. Test screenshots and traces go to `test-results`.
 
 The HTTP client keeps access tokens in memory and uses an HttpOnly refresh cookie. Parallel authenticated requests share one refresh request. Earlier browser-only demo accounts and listings are not used.
+
+## Listing refinements
+
+Room type **Other** opens a required custom type field (maximum 50 characters). Highlights are now Girls Only, Boys Only, Family Only, Bachelors Only, plus one optional `Other: ` custom label (maximum 60 characters of content). Historical Bachelors Allowed values display as Bachelors Only; retired highlight values are omitted. The existing badges column stores the bounded custom label without another table.
+
+Phone consent is no longer offered. Migration V17 disables all old contact consent. Server create/update always saves consent as false and the contact endpoint returns 404, including for historical listings. Owner-only edit/profile access remains private. Public contact takes place through existing in-app messaging.
+
+Background account refresh no longer displays a full-page loading animation. Poster dialog and generation code load on demand, and operations completing within 180 ms avoid flashing an overlay. Free Render cold starts still affect requests to the API; these changes do not promise to eliminate hosting cold starts.

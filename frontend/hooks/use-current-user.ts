@@ -7,7 +7,6 @@ import {
   loadAccount,
   resetAccount,
 } from "@/lib/auth/session"
-import { useLoadingProgress } from "@/components/shared/loading-progress"
 
 export function useCurrentUser() {
   const account = useSyncExternalStore(
@@ -15,7 +14,6 @@ export function useCurrentUser() {
     accountSnapshot,
     serverAccountSnapshot
   )
-  useLoadingProgress(account.loading, "Loading your account…")
   useEffect(() => {
     void loadAccount().catch(() => {})
     const visible = () => {
