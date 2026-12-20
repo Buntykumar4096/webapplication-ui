@@ -234,6 +234,7 @@ export const hindi: Record<string, string> = {
   "Log in / Sign up": "लॉग इन / साइन अप",
   "Log out": "लॉग आउट",
   "Logging out…": "लॉग आउट हो रहा है…",
+  Back: "\u0935\u093e\u092a\u0938",
   "Back to home": "होम पर वापस",
   "Find rooms": "कमरा खोजें",
   "List your room": "अपना कमरा जोड़ें",

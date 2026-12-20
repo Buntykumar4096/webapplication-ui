@@ -1,12 +1,12 @@
 "use client"
 
-import { usePreferences, useT } from "@/components/shared/app-preferences"
+import { useT } from "@/components/shared/app-preferences"
 
 import { useLoadingProgress } from "@/components/shared/loading-progress"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { LogOut, Plus, UserRound, MessageSquare } from "lucide-react"
+import { Plus, UserRound, MessageSquare } from "lucide-react"
 import { WorkspaceHeader } from "@/components/shell/workspace-header"
 import { PageHeader } from "@/components/shell/page-header"
 import { EmptyState } from "@/components/shared/empty-state"
@@ -22,7 +22,6 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog"
-import { logout } from "@/lib/auth/auth-api"
 import { GeneratePosterButton } from "@/components/features/posters/generate-poster"
 import { AccountSecurity } from "@/components/features/auth/account-security"
 import { OwnerRoomActions } from "@/components/features/owner/owner-room-actions"
@@ -30,19 +29,17 @@ import type { Room } from "@/types"
 
 export default function OwnerProfile() {
   const t = useT()
-  const { notify } = usePreferences()
 
   const account = useCurrentUser()
   const router = useRouter()
   const [rooms, setRooms] = useState<Room[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
-  const [loggingOut, setLoggingOut] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<Room | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
   const [notice, setNotice] = useState("")
   useLoadingProgress(
-    account.loading || (!!account.user && loading) || loggingOut,
+    account.loading || (!!account.user && loading),
     "Loading your rooms…"
   )
   async function changeAvailability(room: Room, available: boolean) {
@@ -114,17 +111,6 @@ export default function OwnerProfile() {
       active = false
     }
   }, [account.user])
-  async function signOut() {
-    setLoggingOut(true)
-    try {
-      await logout()
-      notify(t("Signed out successfully."))
-      router.replace("/")
-    } catch {
-      setError(t("Unable to log out. Please try again."))
-      setLoggingOut(false)
-    }
-  }
   return (
     <main className="min-h-screen">
       <WorkspaceHeader />
@@ -149,15 +135,6 @@ export default function OwnerProfile() {
                   {account.user.email}
                 </p>
               </div>
-              <Button
-                variant="outline"
-                disabled={loggingOut}
-                className="ml-auto"
-                onClick={() => void signOut()}
-              >
-                <LogOut className="size-4" />
-                {loggingOut ? t("Logging out…") : t("Log out")}
-              </Button>
             </section>
             <section className="mt-8">
               <div className="mb-5 flex flex-wrap gap-4 text-sm font-semibold text-primary">

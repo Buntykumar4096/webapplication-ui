@@ -66,7 +66,7 @@ for (const width of [320, 375, 768, 1024])
     await page.goto("/")
     const header = page.locator("header").first(),
       nav = header.getByRole("navigation", { name: "Main navigation" }),
-      avatar = header.getByRole("link", { name: "My profile: Bunty" })
+      avatar = header.getByRole("button", { name: "My profile: Bunty" })
     await expect(avatar).toBeVisible()
     const messages = nav.getByRole("link", { name: "Messages", exact: true }),
       notifications = nav.getByRole("link", {
@@ -200,4 +200,51 @@ test("suspension review link appears only after a suspended sign-in response", a
     .first()
     .click()
   await expect(appeal).toHaveCount(0)
+})
+
+test("profile menu stays reachable on scroll, works on profile and Back returns to the previous page", async ({
+  page,
+}, info) => {
+  await fixture(page)
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto("/")
+  const trigger = page.getByRole("button", { name: "My profile: Bunty" })
+  await expect(trigger).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await trigger.click()
+  const menu = page.getByRole("menu", { name: "My profile", exact: true })
+  await expect(menu).toBeVisible()
+  expect((await trigger.boundingBox())!.y).toBeLessThan(200)
+  await page.screenshot({ path: info.outputPath("profile-menu.png") })
+  await page.keyboard.press("Escape")
+  await expect(menu).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  await page.getByRole("menuitem", { name: "My profile", exact: true }).click()
+  await expect(page).toHaveURL(/profile$/)
+  await trigger.click()
+  await expect(
+    page.getByRole("menuitem", { name: "Feedback", exact: true })
+  ).toBeVisible()
+  await page.getByRole("menuitem", { name: "Feedback", exact: true }).click()
+  await expect(page).toHaveURL(/feedback$/)
+  await page.getByRole("button", { name: "Back", exact: true }).click()
+  await expect(page).toHaveURL(/profile$/)
+  await page.getByRole("button", { name: "Back", exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
+})
+test("Back goes home for a directly opened page and menu closes on outside click", async ({
+  page,
+}) => {
+  await fixture(page)
+  await page.goto("/profile")
+  await expect(
+    page.getByRole("button", { name: "Back", exact: true })
+  ).toBeVisible()
+  await page.getByRole("button", { name: "My profile: Bunty" }).click()
+  await expect(page.getByRole("menu")).toBeVisible()
+  await page.getByRole("heading", { name: "My rooms", exact: true }).click()
+  await expect(page.getByRole("menu")).toHaveCount(0)
+  await page.getByRole("button", { name: "Back", exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
 })

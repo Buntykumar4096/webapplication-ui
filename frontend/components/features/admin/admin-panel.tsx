@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback, type FormEvent } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { BackButton } from "@/components/shell/back-navigation"
 import { Brand } from "@/components/shell/brand"
 import { useRouter } from "next/navigation"
 import {
@@ -359,6 +360,7 @@ export function AdminPanel({ module }: { module: string }) {
       )}
       <div className="admin-main">
         <header className="admin-header">
+          <BackButton />
           <Button
             onClick={() => setOpen(!open)}
             aria-label="Toggle navigation"

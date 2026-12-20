@@ -5,12 +5,10 @@ import { useT } from "@/components/shared/app-preferences"
 
 import { useLoadingProgress } from "@/components/shared/loading-progress"
 import Link from "next/link"
-import { useState } from "react"
 import {
   ArrowRight,
   Heart,
   Home,
-  LogOut,
   MapPin,
   Search,
   UserRound,
@@ -28,36 +26,15 @@ import { SelectField } from "@/components/ui/select-field"
 import { ChatOwner } from "@/components/features/communication/chat-owner"
 import { useRoomDiscovery } from "@/hooks/use-room-discovery"
 import { radiusOptions, roomTypes } from "@/config/room-options"
-import { logout } from "@/lib/auth/auth-api"
-import { usePreferences } from "@/components/shared/app-preferences"
 
 export default function RoomDiscovery() {
   const t = useT()
 
   const discovery = useRoomDiscovery()
-  const { notify } = usePreferences()
-  const [loggingOut, setLoggingOut] = useState(false)
-  const [logoutError, setLogoutError] = useState("")
   useLoadingProgress(
-    discovery.loading ||
-      discovery.locating ||
-      discovery.addressLoading ||
-      loggingOut,
+    discovery.loading || discovery.locating || discovery.addressLoading,
     "Finding rooms…"
   )
-  async function signOut() {
-    setLoggingOut(true)
-    setLogoutError("")
-    try {
-      await logout()
-      discovery.clearAccount()
-      notify(t("Signed out successfully."))
-      setLoggingOut(false)
-    } catch {
-      setLogoutError(t("Unable to log out. Please try again."))
-      setLoggingOut(false)
-    }
-  }
   return (
     <main
       className="min-h-screen bg-card pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-0"
@@ -83,9 +60,6 @@ export default function RoomDiscovery() {
             {discovery.saved.length ? ` (${discovery.saved.length})` : ""}
           </Button>
         </div>
-      )}
-      {logoutError && (
-        <Alert className="mx-auto mt-4 max-w-7xl">{logoutError}</Alert>
       )}
       <section className="hidden bg-hero sm:block">
         <div className="mx-auto grid max-w-7xl md:grid-cols-2">
@@ -317,23 +291,6 @@ export default function RoomDiscovery() {
           </Link>
         </Button>
       </section>
-      <footer className="border-t border-border bg-background">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
-          <Link href="/feedback" className="text-sm font-semibold text-primary">
-            {t("Feedback")}
-          </Link>
-          {discovery.user && (
-            <Button
-              className="ml-auto"
-              disabled={loggingOut}
-              onClick={() => void signOut()}
-            >
-              <LogOut className="size-4" aria-hidden="true" />
-              {loggingOut ? t("Logging out…") : t("Log out")}
-            </Button>
-          )}
-        </div>
-      </footer>
       <nav
         aria-label="Mobile navigation"
         className="fixed right-0 bottom-0 left-0 z-40 flex justify-around border-t border-border bg-card pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:hidden"

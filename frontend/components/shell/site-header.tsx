@@ -1,4 +1,5 @@
 "use client"
+import { BackButton } from "./back-navigation"
 import Link from "next/link"
 import { Plus, UserRound } from "lucide-react"
 import { Brand } from "./brand"
@@ -16,7 +17,7 @@ export function SiteHeader({
 }) {
   const t = useT()
   return (
-    <header className="border-b border-border bg-card">
+    <header className="sticky top-0 z-40 border-b border-border bg-card">
       <div className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6 sm:py-5">
         <div
           data-testid="header-top-row"
@@ -56,6 +57,7 @@ export function SiteHeader({
             </Link>
           ) : null}
         </nav>
+        <BackButton />
       </div>
     </header>
   )

@@ -86,7 +86,8 @@ test("one account request is shared across components and reused on navigation",
 }) => {
   const state = await fixture(page)
   await page.goto("/")
-  await page.getByRole("link", { name: "My profile: Fast User" }).click()
+  await page.getByRole("button", { name: "My profile: Fast User" }).click()
+  await page.getByRole("menuitem", { name: "My profile", exact: true }).click()
   await expect(page).toHaveURL(/profile$/)
   await expect(
     page.getByRole("heading", { name: "My rooms", exact: true })
@@ -152,7 +153,7 @@ test("login counter advances and uses the returned profile without another reque
   state.releaseLogin()
   await expect(page).toHaveURL(/\/$/)
   await expect(
-    page.getByRole("link", { name: "My profile: Fast User" })
+    page.getByRole("button", { name: "My profile: Fast User" })
   ).toBeVisible()
   await expect(progress).toHaveCount(0)
   expect(state.me).toBe(0)
@@ -185,11 +186,12 @@ test("logout clears the shared identity immediately across the header and pages"
   const state = await fixture(page)
   await page.goto("/")
   await expect(
-    page.getByRole("link", { name: "My profile: Fast User" })
+    page.getByRole("button", { name: "My profile: Fast User" })
   ).toBeVisible()
-  await page.getByRole("button", { name: "Log out", exact: true }).click()
+  await page.getByRole("button", { name: "My profile: Fast User" }).click()
+  await page.getByRole("menuitem", { name: "Log out", exact: true }).click()
   await expect(
-    page.getByRole("link", { name: "My profile: Fast User" })
+    page.getByRole("button", { name: "My profile: Fast User" })
   ).toHaveCount(0)
   await expect(
     page.getByRole("link", { name: "Log in / Sign up", exact: true }).first()
@@ -212,7 +214,7 @@ test("an expired session clears all cached account UI without waiting for the ca
   const state = await fixture(page)
   await page.goto("/")
   await expect(
-    page.getByRole("link", { name: "My profile: Fast User" })
+    page.getByRole("button", { name: "My profile: Fast User" })
   ).toBeVisible()
   state.expire = true
   await page.route("**/api/v1/communications/conversations?*", (route) =>
@@ -223,7 +225,7 @@ test("an expired session clears all cached account UI without waiting for the ca
     page.getByText("Log in to view your messages", { exact: true })
   ).toBeVisible()
   await expect(
-    page.getByRole("link", { name: "My profile: Fast User" })
+    page.getByRole("button", { name: "My profile: Fast User" })
   ).toHaveCount(0)
   expect(state.me).toBe(1)
 })
@@ -237,7 +239,7 @@ test("older login responses still use exactly one shared profile request", async
   await page.getByRole("button", { name: "Log in", exact: true }).last().click()
   await expect(page).toHaveURL(/\/$/)
   await expect(
-    page.getByRole("link", { name: "My profile: Fast User" })
+    page.getByRole("button", { name: "My profile: Fast User" })
   ).toBeVisible()
   expect(state.me).toBe(1)
 })

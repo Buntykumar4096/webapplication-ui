@@ -1,3 +1,4 @@
+import { NavigationTracker } from "@/components/shell/back-navigation"
 import { LoadingProgress } from "@/components/shared/loading-progress"
 import { CommunicationProvider } from "@/components/shared/communication-provider"
 import { PwaControls } from "@/components/shared/pwa-controls"
@@ -19,6 +20,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <AppPreferences>
+          <NavigationTracker />
           <LoadingProgress />
           <CommunicationProvider>
             {children}
