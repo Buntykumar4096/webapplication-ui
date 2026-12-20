@@ -58,13 +58,15 @@ async function fixture(page: Page, initial = true) {
   return { details: () => details, photos: () => photos }
 }
 for (const width of [320, 375, 768, 1024])
-  test(`compact navigation stays aligned at ${width}px`, async ({ page }) => {
+  test(`compact navigation stays aligned at ${width}px`, async ({
+    page,
+  }, testInfo) => {
     await fixture(page)
     await page.setViewportSize({ width, height: 900 })
     await page.goto("/")
     const header = page.locator("header").first(),
       nav = header.getByRole("navigation", { name: "Main navigation" }),
-      avatar = nav.getByRole("link", { name: "My profile: Bunty" })
+      avatar = header.getByRole("link", { name: "My profile: Bunty" })
     await expect(avatar).toBeVisible()
     const messages = nav.getByRole("link", { name: "Messages", exact: true }),
       notifications = nav.getByRole("link", {
@@ -83,10 +85,23 @@ for (const width of [320, 375, 768, 1024])
       brand = await header
         .getByRole("link", { name: "RoomKhojo home" })
         .boundingBox()
-    expect(Math.abs(a!.y - m!.y)).toBeLessThan(2)
-    expect(Math.abs(a!.y - n!.y)).toBeLessThan(2)
-    expect(a!.x).toBeGreaterThan(n!.x)
-    if (width < 1024) expect(list!.y).toBeGreaterThan(brand!.y + brand!.height)
+    expect(
+      Math.abs(a!.y + a!.height / 2 - brand!.y - brand!.height / 2)
+    ).toBeLessThan(2)
+    expect(Math.abs(m!.y - n!.y)).toBeLessThan(2)
+    expect(
+      Math.abs(list!.y + list!.height / 2 - m!.y - m!.height / 2)
+    ).toBeLessThan(2)
+    expect(list!.y).toBeGreaterThan(brand!.y + brand!.height)
+    await expect(messages.getByLabel("Unread messages")).toHaveText("2")
+    await expect(notifications.getByLabel("Unread notifications")).toHaveText(
+      "1"
+    )
+    expect(await notifications.innerText()).not.toContain("Notifications")
+    await page.screenshot({
+      path: testInfo.outputPath("reference-header.png"),
+      fullPage: false,
+    })
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth

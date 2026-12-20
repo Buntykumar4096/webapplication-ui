@@ -104,13 +104,22 @@ export function useT() {
   return usePreferences().t
 }
 
-export function PreferenceControls() {
+export function PreferenceControls({ compact = false }: { compact?: boolean }) {
   const { language, theme, setLanguage, setTheme, t } = usePreferences()
   return (
-    <div className="flex items-center gap-2">
+    <div
+      className={
+        "flex shrink-0 items-center " + (compact ? "gap-1.5 sm:gap-3" : "gap-2")
+      }
+    >
       <select
         aria-label="Language / भाषा"
-        className="h-10 rounded-md border border-input bg-card px-2 text-sm text-foreground"
+        className={
+          "rounded-xl border border-input bg-card text-foreground " +
+          (compact
+            ? "h-9 w-[70px] px-1 text-xs sm:h-11 sm:w-24 sm:px-3 sm:text-sm"
+            : "h-10 px-2 text-sm")
+        }
         value={language}
         onChange={(event) => setLanguage(event.target.value)}
       >
@@ -120,6 +129,7 @@ export function PreferenceControls() {
       <Button
         size="icon"
         variant="outline"
+        className={compact ? "size-9 rounded-xl sm:size-11" : undefined}
         aria-label={t(theme === "light" ? "Night theme" : "Day theme")}
         onClick={() => setTheme(theme === "light" ? "dark" : "light")}
       >

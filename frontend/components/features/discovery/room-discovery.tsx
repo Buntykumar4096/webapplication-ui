@@ -1,6 +1,6 @@
 "use client"
 
-import { CommunicationLinks } from "@/components/shared/communication-links"
+import { SiteHeader } from "@/components/shell/site-header"
 import { useT } from "@/components/shared/app-preferences"
 
 import { useLoadingProgress } from "@/components/shared/loading-progress"
@@ -16,7 +16,6 @@ import {
   UserRound,
 } from "lucide-react"
 import { Brand } from "@/components/shell/brand"
-import { UserAvatar } from "@/components/shared/user-avatar"
 import { PageHeader } from "@/components/shell/page-header"
 import { RoomCard } from "@/components/shared/room-card"
 import { EmptyState } from "@/components/shared/empty-state"
@@ -31,10 +30,7 @@ import { ChatOwner } from "@/components/features/communication/chat-owner"
 import { useRoomDiscovery } from "@/hooks/use-room-discovery"
 import { radiusOptions, roomTypes } from "@/config/room-options"
 import { logout } from "@/lib/auth/auth-api"
-import {
-  PreferenceControls,
-  usePreferences,
-} from "@/components/shared/app-preferences"
+import { usePreferences } from "@/components/shared/app-preferences"
 
 export default function RoomDiscovery() {
   const t = useT()
@@ -68,50 +64,7 @@ export default function RoomDiscovery() {
       className="min-h-screen bg-card pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-0"
       id="top"
     >
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
-          <div className="flex w-full items-center justify-between gap-2 lg:w-auto lg:gap-5">
-            <Brand />
-            <PreferenceControls />
-          </div>
-          <nav
-            aria-label="Main navigation"
-            className="flex w-full flex-nowrap items-center gap-1 lg:w-auto lg:gap-3"
-          >
-            <Button
-              variant="ghost"
-              className="hidden sm:inline-flex"
-              onClick={discovery.favourites}
-            >
-              <Heart className="size-4" /> {t("Saved")}{" "}
-              {discovery.saved.length ? `(${discovery.saved.length})` : ""}
-            </Button>
-            <Button asChild className="mr-auto shrink-0">
-              <Link href="/list-room">
-                {t("List your room")}
-                <ArrowRight className="hidden size-4 sm:block" />
-              </Link>
-            </Button>
-            {!discovery.user && (
-              <Link
-                href="/account"
-                className="ml-auto inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
-              >
-                {!discovery.user && (
-                  <UserRound className="size-4" aria-hidden="true" />
-                )}
-                {t("Log in / Sign up")}
-              </Link>
-            )}
-            {discovery.user && (
-              <>
-                <CommunicationLinks />
-                <UserAvatar user={discovery.user} />
-              </>
-            )}
-          </nav>
-        </div>
-      </header>
+      <SiteHeader user={discovery.user} />
       {discovery.user && (
         <div
           role="status"
@@ -119,7 +72,17 @@ export default function RoomDiscovery() {
         >
           <span className="size-2 rounded-full bg-success" />
           <strong>{t("Signed in")}</strong>
+
           <span className="min-w-0 break-all">· {discovery.user.name}</span>
+          <Button
+            variant="ghost"
+            className="ml-auto hidden sm:inline-flex"
+            onClick={discovery.favourites}
+          >
+            <Heart className="size-4" />
+            {t("Saved")}
+            {discovery.saved.length ? ` (${discovery.saved.length})` : ""}
+          </Button>
         </div>
       )}
       {logoutError && (
