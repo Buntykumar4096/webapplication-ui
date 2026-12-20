@@ -17,7 +17,7 @@ The existing backend uses Render Free. Render documents automatic sleep after 15
 - Request abort listeners are removed after completion to avoid accumulating listeners during repeated page navigation.
 - Docker and the local launcher use TieredStopAtLevel=1 and ActiveProcessorCount=2 to reduce compilation/thread overhead on the small CPU allocation. Normal password encoding, token validation, TLS, migrations and security checks are unchanged. Docker JAVA_TOOL_OPTIONS remains configurable through deployment settings. These flags favor startup over peak JIT throughput and should be reviewed if the service moves to a larger host.
 
-A local, same-JAR, 256-MB-heap readiness comparison measured approximately 29.0 seconds with baseline flags and 23.6 seconds with startup tuning. Local filesystem/cache/CPU conditions differ from Render; production startup is verified separately through deployment logs.
+A local, same-JAR, 256-MB-heap readiness comparison measured approximately 29.0 seconds with baseline flags and 23.6 seconds with startup tuning. Local filesystem/cache/CPU conditions differ from Render. The deployed tuned JVM subsequently logged application startup in 59.185 seconds (64.282 seconds including JVM process startup), compared with the earlier 96?104 second application starts. This is a single rollout observation, not a cold-start latency guarantee.
 
 ## Source size
 
