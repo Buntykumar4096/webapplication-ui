@@ -1,5 +1,6 @@
 "use client"
 import { useState } from "react"
+import { ShieldCheck, ShieldAlert, Settings2, ChevronUp } from "lucide-react"
 import { useCurrentUser } from "@/hooks/use-current-user"
 import { useT } from "@/components/shared/app-preferences"
 import { api } from "@/lib/api"
@@ -40,29 +41,66 @@ export function AccountSecurity() {
     }
   }
   return (
-    <Card className="my-6 p-5">
-      <h2 className="text-lg font-semibold">{t("Account security")}</h2>
-      <p className="mt-2 text-sm">
-        {t(user.emailVerified ? "Email verified" : "Email not verified")}
-      </p>
-      {user.mobile && (
-        <p className="mt-1 text-sm">
-          {t("Mobile number")}: {user.mobile} (
-          {t(user.mobileVerified ? "Verified" : "Not verified")})
-        </p>
-      )}
-      {user.passwordLogin !== false &&
-        (!user.emailVerified || !user.googleLinked) && (
-          <Button
-            className="mt-3"
-            variant="outline"
-            onClick={() => setOpen(!open)}
-          >
-            {t("Manage email and sign-in")}
-          </Button>
+    <Card className="my-5 px-3 py-2 sm:px-4">
+      <div className="flex min-h-11 items-center gap-3">
+        {user.emailVerified ? (
+          <ShieldCheck
+            className="size-5 shrink-0 text-primary"
+            aria-hidden="true"
+          />
+        ) : (
+          <ShieldAlert
+            className="size-5 shrink-0 text-amber-600"
+            aria-hidden="true"
+          />
         )}
+        <h2 className="sr-only text-sm font-semibold sm:not-sr-only">
+          {t("Account security")}
+        </h2>
+        <span
+          className={
+            "min-w-0 flex-1 text-sm " +
+            (user.emailVerified
+              ? "text-primary"
+              : "text-amber-700 dark:text-amber-300")
+          }
+        >
+          {t(user.emailVerified ? "Email verified" : "Email not verified")}
+        </span>
+        {user.passwordLogin !== false &&
+          (!user.emailVerified || !user.googleLinked) && (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={t("Manage email and sign-in")}
+              title={t("Manage email and sign-in")}
+              aria-expanded={open}
+              aria-controls="account-security-settings"
+              className="h-10 shrink-0 gap-2 px-2"
+              onClick={() => setOpen(!open)}
+            >
+              {open ? (
+                <ChevronUp className="size-5" aria-hidden="true" />
+              ) : (
+                <Settings2 className="size-5" aria-hidden="true" />
+              )}
+              <span className="hidden md:inline">
+                {t("Manage email and sign-in")}
+              </span>
+            </Button>
+          )}
+      </div>
       {open && (
-        <div className="mt-4 space-y-4">
+        <div
+          id="account-security-settings"
+          className="mt-3 space-y-4 border-t border-border pt-4"
+        >
+          {user.mobile && (
+            <p className="text-sm text-muted-foreground">
+              {t("Mobile number")}: {user.mobile} (
+              {t(user.mobileVerified ? "Verified" : "Not verified")})
+            </p>
+          )}
           <Field id="security-password" label={t("Current password")}>
             <Input
               id="security-password"
