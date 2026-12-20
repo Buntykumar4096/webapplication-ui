@@ -162,11 +162,6 @@ export default function AccountForm() {
             <br />
             <span className="text-primary/70">{t("Or list your own.")}</span>
           </h1>
-          <p className="mt-5 max-w-md text-base leading-relaxed text-muted-foreground">
-            {t(
-              "One account for finding a room and listing your own. Your rooms are always available from your profile."
-            )}
-          </p>
         </section>
         <Card className="p-6 sm:p-8">
           <div className="mb-6 flex gap-4 border-b border-border">
