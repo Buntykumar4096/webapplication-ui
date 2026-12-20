@@ -1,4 +1,4 @@
-import { api, ApiError } from "@/lib/api"
+import { api, ApiError, restoreSessionUser } from "@/lib/api"
 import type { User } from "@/types"
 
 type Account = { user: User | null; loading: boolean; error: string }
@@ -43,7 +43,11 @@ export function loadAccount(): Promise<User | null> {
     try {
       let user: User | null
       try {
-        user = await (await api("/auth/me", {}, true)).json()
+        const restored = await restoreSessionUser()
+        user =
+          restored === undefined
+            ? await (await api("/auth/me", {}, true)).json()
+            : restored
       } catch (error) {
         if (
           error instanceof ApiError &&

@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation"
 import { useCurrentUser } from "@/hooks/use-current-user"
 import { useCommunication } from "@/components/shared/communication-provider"
 import { RoomImage } from "@/components/shared/room-image"
+import { AccountLoading } from "@/components/shell/account-loading"
 import { WorkspaceHeader } from "@/components/shell/workspace-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -273,7 +274,7 @@ export function Messages() {
       setBusy(false)
     }
   }
-  if (loading) return <p className="p-6">Loading messages…</p>
+  if (loading) return <AccountLoading title="Messages" />
   if (!user)
     return (
       <>

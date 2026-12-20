@@ -15,10 +15,8 @@ import { Card } from "@/components/ui/card"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import "@/app/admin/admin.css"
-import {
-  AdminLogin,
-  type AdminChallenge,
-} from "@/components/features/admin/admin-login"
+import dynamic from "next/dynamic"
+import type { AdminChallenge } from "@/components/features/admin/admin-login"
 import { ApiError } from "@/lib/api"
 import { adminApi } from "@/lib/admin/admin-api"
 import { login, signup, currentUser } from "@/lib/auth/auth-api"
@@ -26,6 +24,11 @@ import { login, signup, currentUser } from "@/lib/auth/auth-api"
 import { OtpPanel } from "./otp-panel"
 import { authDestination } from "@/lib/auth/redirect"
 import { GoogleSignIn } from "./google-sign-in"
+const AdminLogin = dynamic(() =>
+  import("@/components/features/admin/admin-login").then(
+    (module) => module.AdminLogin
+  )
+)
 export default function AccountForm() {
   const t = useT()
 

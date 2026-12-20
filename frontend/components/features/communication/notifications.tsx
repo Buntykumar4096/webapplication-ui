@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { AccountLoading } from "@/components/shell/account-loading"
 import { WorkspaceHeader } from "@/components/shell/workspace-header"
 import { useCommunication } from "@/components/shared/communication-provider"
 import { useCurrentUser } from "@/hooks/use-current-user"
@@ -91,7 +92,7 @@ export function Notifications() {
       setBusy(false)
     }
   }
-  if (loading) return <p>Loading…</p>
+  if (loading) return <AccountLoading title="Notifications" />
   return (
     <>
       <WorkspaceHeader />

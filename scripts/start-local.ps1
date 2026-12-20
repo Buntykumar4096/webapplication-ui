@@ -39,7 +39,7 @@ if (-not (Test-LocalPort 3306)) {
 }
 if (-not (Test-LocalPort 3306)) { throw 'MySQL did not start. Check .local-mysql/server.log.' }
 if (-not (Test-LocalPort 8080)) {
-    Start-Process -FilePath 'java.exe' -ArgumentList @('-jar', "`"$jar`"") -WorkingDirectory (Join-Path $project 'backend') -WindowStyle Hidden
+    Start-Process -FilePath 'java.exe' -ArgumentList @('-XX:TieredStopAtLevel=1', '-XX:ActiveProcessorCount=2', '-jar', "`"$jar`"") -WorkingDirectory (Join-Path $project 'backend') -WindowStyle Hidden
     for ($i = 0; $i -lt 30; $i++) {
         if (Test-LocalPort 8080) { break }
         Start-Sleep -Seconds 1

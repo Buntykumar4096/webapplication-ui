@@ -1,3 +1,4 @@
+import type { User } from "@/types"
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -11,9 +12,11 @@ export class ApiError extends Error {
 let tokenVersion = 0
 let accessToken: string | null = null
 let pendingRefresh: Promise<boolean> | null = null
+let restoredUser: User | undefined
 
 export function setAccessToken(value: string | null) {
   accessToken = value
+  restoredUser = undefined
   tokenVersion++
 }
 
@@ -45,10 +48,7 @@ function requestSignal(signal?: AbortSignal | null) {
   }
   return {
     signal: controller.signal,
-    cleanup: () => {
-      clearTimeout(timeout)
-      timer.signal.removeEventListener("abort", abort)
-    },
+    cleanup,
   }
 }
 
@@ -86,6 +86,7 @@ async function refreshSession() {
       if (version !== tokenVersion) return !!accessToken
       if (!response.ok) {
         accessToken = null
+        restoredUser = undefined
         tokenVersion++
         if (typeof window !== "undefined")
           window.dispatchEvent(new Event("kamrawala-session-expired"))
@@ -94,6 +95,14 @@ async function refreshSession() {
       const data = await response.json()
       if (version !== tokenVersion) return !!accessToken
       accessToken = data.accessToken
+      restoredUser =
+        data.user &&
+        typeof data.user.id === "number" &&
+        typeof data.user.name === "string" &&
+        typeof data.user.email === "string" &&
+        Array.isArray(data.user.roles)
+          ? data.user
+          : undefined
       tokenVersion++
       return true
     })().finally(() => {
@@ -101,6 +110,15 @@ async function refreshSession() {
     })
   }
   return pendingRefresh
+}
+
+// Consume the profile returned by a validated refresh only once. Later account
+// checks still call /me, so suspension and profile changes are not cached forever.
+export async function restoreSessionUser(): Promise<User | null | undefined> {
+  if (!accessToken && !(await refreshSession())) return null
+  const user = restoredUser
+  restoredUser = undefined
+  return user
 }
 
 export async function settleSessionRefresh() {

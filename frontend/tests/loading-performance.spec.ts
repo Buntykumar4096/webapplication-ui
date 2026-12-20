@@ -8,6 +8,7 @@ async function fixture(page: Page, initiallySignedIn = true) {
     login: 0,
     loginFailure: false,
     loginProfile: true,
+    refreshProfile: false,
     holdLogin: false,
     releaseLogin: () => {},
     expire: false,
@@ -18,7 +19,19 @@ async function fixture(page: Page, initiallySignedIn = true) {
       state.refresh++
       return route.fulfill({
         status: state.signedIn && !state.expire ? 200 : 401,
-        json: { accessToken: "test-only-token" },
+        json: {
+          accessToken: "test-only-token",
+          ...(state.refreshProfile
+            ? {
+                user: {
+                  id: 2,
+                  name: "Fast User",
+                  email: "fixture@example.invalid",
+                  roles: ["TENANT"],
+                },
+              }
+            : {}),
+        },
       })
     }
     if (path.endsWith("/auth/me")) {
@@ -242,4 +255,59 @@ test("older login responses still use exactly one shared profile request", async
     page.getByRole("button", { name: "My profile: Fast User" })
   ).toBeVisible()
   expect(state.me).toBe(1)
+})
+
+test("session restoration reuses its validated profile once and later rechecks the account", async ({
+  page,
+}) => {
+  await page.clock.install()
+  const state = await fixture(page)
+  state.refreshProfile = true
+  await page.goto("/")
+  await expect(
+    page.getByRole("button", { name: "My profile: Fast User" })
+  ).toBeVisible()
+  expect(state.refresh).toBe(1)
+  expect(state.me).toBe(0)
+  await page.clock.fastForward(31000)
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange"))
+  )
+  await expect.poll(() => state.me).toBe(1)
+})
+test("message and notification navigation stay visible while the backend session is starting", async ({
+  page,
+}) => {
+  await fixture(page)
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => (release = resolve))
+  await page.route("**/api/v1/auth/refresh", async (r) => {
+    await gate
+    await r.fulfill({
+      json: {
+        accessToken: "fixture",
+        user: {
+          id: 2,
+          name: "Fast User",
+          email: "fixture@example.invalid",
+          roles: ["TENANT"],
+        },
+      },
+    })
+  })
+  await page.goto("/messages")
+  await expect(page.getByRole("link", { name: "Kamrawala home" })).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Back", exact: true })
+  ).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: "Messages", exact: true })
+  ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "My profile: Fast User" })
+  ).toHaveCount(0)
+  release()
+  await expect(
+    page.getByRole("button", { name: "My profile: Fast User" })
+  ).toBeVisible()
 })

@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "playwright test"
+    "test": "playwright test",
+    "check:source-size": "node ../scripts/check-source-size.cjs"
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.4.4",
