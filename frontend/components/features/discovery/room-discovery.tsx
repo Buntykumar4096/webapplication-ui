@@ -173,7 +173,7 @@ export default function RoomDiscovery() {
                   value={discovery.radius}
                   onValueChange={discovery.changeRadius}
                   options={radiusOptions}
-                  className="h-10 w-48"
+                  className="h-10 w-24"
                 />
               </Field>
             </div>

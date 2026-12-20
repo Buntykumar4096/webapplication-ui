@@ -11,7 +11,7 @@ export const roomTypes = [
 ] as const
 
 export const radiusOptions = [
-  { value: "all", label: "No distance limit" },
+  { value: "all", label: "None" },
   ...["0.5", "1", "2", "3", "5", "10", "20"].map((value) => ({
     value,
     label: value === "0.5" ? "500 m" : `${value} km`,

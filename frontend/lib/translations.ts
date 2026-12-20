@@ -153,6 +153,7 @@ export const hindi: Record<string, string> = {
     "यह कमरा लोड नहीं हुआ। फिर कोशिश करें।",
   "Open room page": "कमरे का पेज खोलें",
   "City, locality, landmark or state": "शहर, इलाका, लैंडमार्क या राज्य",
+  None: "\u0915\u094b\u0908 \u0928\u0939\u0940\u0902",
   "No distance limit": "दूरी की सीमा नहीं",
   "Searching around": "इस स्थान के आसपास खोज",
   "Showing matching places without a distance limit.":
