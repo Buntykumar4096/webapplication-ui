@@ -18,13 +18,13 @@ export function SiteHeader({
   const t = useT()
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card">
-      <div className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6 sm:py-5">
+      <div className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6 sm:py-5 lg:grid lg:grid-cols-[auto_1fr_auto] lg:items-center lg:space-y-0 lg:gap-x-6 lg:gap-y-2 lg:py-4">
         <div
           data-testid="header-top-row"
-          className="flex items-center justify-between gap-2"
+          className="flex items-center justify-between gap-2 lg:contents"
         >
           <Brand compact />
-          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-4">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-4 lg:col-start-3 lg:row-start-1 lg:ml-0">
             <PreferenceControls compact />
             {user && <UserAvatar user={user} compact />}
           </div>
@@ -32,11 +32,11 @@ export function SiteHeader({
         <nav
           aria-label="Main navigation"
           data-testid="header-action-row"
-          className="flex items-center gap-3 rounded-2xl border border-border bg-muted/40 p-2 sm:gap-5 sm:p-3"
+          className="flex items-center gap-3 rounded-2xl border border-border bg-muted/40 p-2 sm:gap-5 sm:p-3 lg:col-start-2 lg:row-start-1 lg:gap-3 lg:justify-self-end lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0"
         >
           <Button
             asChild
-            className="h-12 min-w-0 flex-1 gap-2 rounded-xl px-2 text-sm min-[375px]:text-base sm:h-14 sm:text-lg"
+            className="h-12 min-w-0 flex-1 gap-2 rounded-xl px-2 text-sm min-[375px]:text-base sm:h-14 sm:text-lg lg:h-11 lg:flex-none lg:rounded-lg lg:px-5 lg:text-base"
           >
             <Link href="/list-room">
               <Plus className="size-5 shrink-0" aria-hidden="true" />
@@ -44,7 +44,7 @@ export function SiteHeader({
             </Link>
           </Button>
           {user ? (
-            <div className="flex min-w-0 flex-1 border-l border-border">
+            <div className="flex min-w-0 flex-1 border-l border-border lg:flex-none lg:border-0">
               <CommunicationLinks segmented />
             </div>
           ) : showGuestLogin ? (

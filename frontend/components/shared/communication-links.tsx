@@ -15,7 +15,7 @@ export function CommunicationLinks({
       aria-label="Messages and notifications"
       className={
         segmented
-          ? "flex min-w-0 flex-1 items-center divide-x divide-border"
+          ? "flex min-w-0 flex-1 items-center divide-x divide-border lg:flex-none lg:gap-2 lg:divide-x-0"
           : "flex shrink-0 items-center gap-1"
       }
     >
@@ -41,13 +41,13 @@ export function CommunicationLinks({
           className={
             "relative grid shrink-0 place-items-center text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring " +
             (segmented
-              ? "h-12 min-w-14 flex-1 rounded-none sm:h-14 sm:min-w-20"
+              ? "h-12 min-w-14 flex-1 rounded-none sm:h-14 sm:min-w-20 lg:size-11 lg:min-w-11 lg:flex-none lg:rounded-full"
               : "size-11 rounded-full")
           }
         >
           <span className="relative">
             <Icon
-              className={segmented ? "size-6 sm:size-7" : "size-5"}
+              className={segmented ? "size-6 sm:size-7 lg:size-5" : "size-5"}
               aria-hidden="true"
             />
             {count > 0 && (

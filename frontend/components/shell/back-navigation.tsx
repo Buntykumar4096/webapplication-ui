@@ -24,7 +24,7 @@ export function BackButton() {
     <Button
       variant="ghost"
       size="sm"
-      className="justify-start gap-2 px-0 text-primary"
+      className="justify-start gap-2 px-0 text-primary lg:col-span-3 lg:justify-self-start"
       onClick={() => {
         if (internalHistory && window.history.length > 1) router.back()
         else router.push("/")

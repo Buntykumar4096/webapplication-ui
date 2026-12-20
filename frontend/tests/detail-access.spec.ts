@@ -57,7 +57,7 @@ async function fixture(page: Page, initial = true) {
   })
   return { details: () => details, photos: () => photos }
 }
-for (const width of [320, 375, 768, 1024])
+for (const width of [320, 375, 768, 1024, 1440])
   test(`compact navigation stays aligned at ${width}px`, async ({
     page,
   }, testInfo) => {
@@ -106,7 +106,22 @@ for (const width of [320, 375, 768, 1024])
     expect(
       Math.abs(list!.y + list!.height / 2 - m!.y - m!.height / 2)
     ).toBeLessThan(2)
-    expect(list!.y).toBeGreaterThan(brand!.y + brand!.height)
+    if (width < 1024) expect(list!.y).toBeGreaterThan(brand!.y + brand!.height)
+    else {
+      expect(
+        Math.abs(list!.y + list!.height / 2 - brand!.y - brand!.height / 2)
+      ).toBeLessThan(2)
+      expect(list!.width).toBeLessThan(220)
+      expect(m!.width).toBe(44)
+      expect(n!.width).toBe(44)
+      expect(a!.width).toBe(48)
+      expect((await header.locator("select").boundingBox())!.width).toBe(112)
+      expect(
+        (await header
+          .getByRole("button", { name: "Night theme", exact: true })
+          .boundingBox())!.width
+      ).toBe(48)
+    }
     await expect(messages.getByLabel("Unread messages")).toHaveText("2")
     await expect(notifications.getByLabel("Unread notifications")).toHaveText(
       "1"

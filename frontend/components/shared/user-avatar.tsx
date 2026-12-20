@@ -99,7 +99,9 @@ export function UserAvatar({
         }}
         className={
           "grid shrink-0 place-items-center rounded-full bg-primary p-0 text-lg font-bold text-primary-foreground " +
-          (compact ? "size-9 sm:size-11" : "size-11 border-4 border-muted")
+          (compact
+            ? "size-9 sm:size-11 lg:size-12 lg:text-xl"
+            : "size-11 border-4 border-muted")
         }
       >
         {Array.from(user.name.trim())[0]?.toLocaleUpperCase() || "U"}

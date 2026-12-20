@@ -117,7 +117,7 @@ export function PreferenceControls({ compact = false }: { compact?: boolean }) {
         className={
           "rounded-xl border border-input bg-card text-foreground " +
           (compact
-            ? "h-9 w-16 px-1 text-xs min-[375px]:w-[70px] sm:h-11 sm:w-24 sm:px-3 sm:text-sm"
+            ? "h-9 w-16 px-1 text-xs min-[375px]:w-[70px] sm:h-11 sm:w-24 sm:px-3 sm:text-sm lg:h-12 lg:w-28 lg:text-base"
             : "h-10 px-2 text-sm")
         }
         value={language}
@@ -129,7 +129,11 @@ export function PreferenceControls({ compact = false }: { compact?: boolean }) {
       <Button
         size="icon"
         variant="outline"
-        className={compact ? "size-9 rounded-xl sm:size-11" : undefined}
+        className={
+          compact
+            ? "size-9 rounded-xl sm:size-11 lg:size-12 lg:[&_svg]:size-5"
+            : undefined
+        }
         aria-label={t(theme === "light" ? "Night theme" : "Day theme")}
         onClick={() => setTheme(theme === "light" ? "dark" : "light")}
       >
