@@ -6,6 +6,12 @@ import { useT } from "@/components/shared/app-preferences"
 import { createRoom, reverseAddress } from "@/lib/rooms/room-api"
 import { roomTypes } from "@/config/room-options"
 import { normalizeBadges } from "@/config/room-badges"
+import {
+  defaultAvailability,
+  availabilityPayload,
+  indiaToday,
+} from "@/lib/rooms/availability"
+import type { RoomAvailability } from "@/types"
 import type { Coordinates } from "@/types"
 import { api, ApiError } from "@/lib/api"
 
@@ -36,6 +42,9 @@ const initial: ListingForm = {
 export function useListRoom(editId?: number) {
   const t = useT()
   const account = useCurrentUser()
+  const [availability, setAvailability] =
+    useState<RoomAvailability>(defaultAvailability)
+  const originalExpected = useRef<string | null>(null)
   const [otherType, setOtherType] = useState("")
   const [form, setForm] = useState(initial)
   const [photos, setPhotos] = useState<RoomPhoto[]>([])
@@ -79,6 +88,13 @@ export function useListRoom(editId?: number) {
           contact: p.contactPhone || "",
           description: p.description || "",
         })
+        setAvailability(
+          p.availability || {
+            ...defaultAvailability,
+            status: p.status === "BOOKED" ? "OCCUPIED" : "AVAILABLE_NOW",
+          }
+        )
+        originalExpected.current = p.availability?.expectedDate || null
         setOtherType(roomTypes.includes(p.type) ? "" : p.type)
         setBadges(normalizeBadges(p.badges || []))
         setContactConsent(p.contactConsent)
@@ -301,6 +317,18 @@ export function useListRoom(editId?: number) {
     if (form.contact && !/^\d{10}$/.test(form.contact))
       issues.contact =
         "Enter a valid 10-digit mobile number, or leave it blank."
+    if (availability.status === "UPCOMING_VACANCY") {
+      if (!availability.expectedDate)
+        issues.availability = "Expected availability date is required."
+      else if (
+        availability.expectedDate <= indiaToday() &&
+        availability.expectedDate !== originalExpected.current
+      )
+        issues.availability = "Choose a future expected availability date."
+      if (availability.advanceVisits && !availability.occupantConsent)
+        issues.availability =
+          "Confirm occupant consent before allowing advance visits."
+    }
     if (!photos.length) issues.photos = "Add at least one room photo."
     if (!account.loading && !account.user)
       issues.account = "Log in or sign up before adding your room."
@@ -348,6 +376,7 @@ export function useListRoom(editId?: number) {
               longitude: coordinates?.longitude ?? null,
               contactPhone: form.contact || null,
               contactConsent: false,
+              availability: availabilityPayload(availability),
             }),
           ],
           { type: "application/json" }
@@ -393,6 +422,8 @@ export function useListRoom(editId?: number) {
     editLoading,
     editReady,
     form,
+    availability,
+    setAvailability,
     change,
     photos,
     addPhotos,

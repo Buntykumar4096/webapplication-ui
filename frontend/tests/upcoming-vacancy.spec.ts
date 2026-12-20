@@ -1,0 +1,307 @@
+import { test, expect, type Page } from "@playwright/test"
+const future = (days: number) =>
+  new Date(Date.now() + days * 86400000).toISOString().slice(0, 10)
+const base = {
+  id: 95,
+  title: "Upcoming room",
+  type: "1 RK",
+  city: "Patna",
+  locality: "University",
+  address: null,
+  pinCode: null,
+  monthlyRentPaise: 300000,
+  description: "Owner note",
+  imageUrl: null,
+  status: "PUBLISHED",
+  moderationStatus: "APPROVED",
+  createdAt: "2026-12-01T00:00:00Z",
+  locationShared: false,
+  availability: {
+    status: "UPCOMING_VACANCY",
+    expectedDate: future(10),
+    advanceEnquiries: false,
+    advanceVisits: true,
+    occupantConsent: true,
+    remarks: "Subject to current tenant moving out",
+    daysRemaining: 10,
+    version: 1,
+    confirmationPending: false,
+  },
+}
+async function fixture(page: Page, owner = false) {
+  const state = {
+    room: structuredClone(base),
+    subscribed: false,
+    searches: [] as URL[],
+    updates: [] as unknown[],
+    visits: [] as { id: number; requestedFor: string; status: string }[],
+    multipart: "",
+  }
+  await page.route("**/api/v1/**", async (r) => {
+    const url = new URL(r.request().url()),
+      p = url.pathname,
+      method = r.request().method()
+    if (p.endsWith("/auth/refresh"))
+      return r.fulfill({ json: { accessToken: "fixture" } })
+    if (p.endsWith("/auth/me"))
+      return r.fulfill({
+        json: {
+          id: owner ? 8 : 9,
+          name: owner ? "Owner" : "Seeker",
+          email: "fixture@example.invalid",
+          roles: ["TENANT"],
+          emailVerified: true,
+          googleLinked: true,
+        },
+      })
+    if (p.endsWith("/counts"))
+      return r.fulfill({ json: { messages: 0, notifications: 0 } })
+    if (p.endsWith("/communications/ticket"))
+      return r.fulfill({ status: 403, json: {} })
+    if (p === "/api/v1/properties") {
+      state.searches.push(url)
+      return r.fulfill({ json: [state.room] })
+    }
+    if (p === "/api/v1/properties/95") return r.fulfill({ json: state.room })
+    if (p.endsWith("/photos")) return r.fulfill({ json: [] })
+    if (p === "/api/v1/owner/properties")
+      return r.fulfill({ json: [state.room] })
+    if (p === "/api/v1/owner/properties/95" && method === "GET")
+      return r.fulfill({
+        json: {
+          property: {
+            ...state.room,
+            contactPhone: null,
+            contactConsent: false,
+          },
+          photos: [{ id: 1, url: "/api/v1/properties/images/1" }],
+        },
+      })
+    if (p === "/api/v1/owner/properties/95" && method === "PUT") {
+      state.multipart = r.request().postDataBuffer()?.toString() || ""
+      return r.fulfill({ status: 204 })
+    }
+    if (p.endsWith("/availability")) {
+      const body = r.request().postDataJSON()
+      state.updates.push(body)
+      state.room = {
+        ...state.room,
+        availability: { ...state.room.availability, ...body.availability },
+      }
+      return r.fulfill({ status: 204 })
+    }
+    if (p.endsWith("/interest"))
+      return r.fulfill({
+        json: {
+          subscribers: [{ name: "Interested seeker" }],
+          subscriberCount: 1,
+          enquiryCount: 2,
+          visits: [],
+        },
+      })
+    if (p.endsWith("/vacancy/subscription")) {
+      state.subscribed = method === "PUT"
+      return r.fulfill({ status: 204 })
+    }
+    if (p.endsWith("/vacancy"))
+      return r.fulfill({
+        json: { owner, subscribed: state.subscribed, visits: state.visits },
+      })
+    if (p.endsWith("/visits") && method === "POST") {
+      state.visits = [
+        {
+          id: 1,
+          requestedFor: r.request().postDataJSON().requestedFor,
+          status: "PENDING",
+        },
+      ]
+      return r.fulfill({ json: { id: 1 } })
+    }
+    if (p.includes("/visits/")) {
+      state.visits = state.visits.map((v) => ({
+        ...v,
+        status: r.request().postDataJSON().status,
+      }))
+      return r.fulfill({ status: 204 })
+    }
+    if (p.includes("/images/")) return r.fulfill({ status: 404 })
+    return r.fulfill({ json: [] })
+  })
+  return state
+}
+test("mobile search keeps location and budget with availability/date filters and honest vacancy badges", async ({
+  page,
+}, info) => {
+  const state = await fixture(page)
+  await page.setViewportSize({ width: 375, height: 900 })
+  await page.goto("/")
+  await page.getByLabel("City or locality").fill("Patna")
+  await page.getByLabel("Monthly budget").fill("4000")
+  await page.getByLabel("Availability", { exact: true }).click()
+  await page
+    .getByRole("option", { name: "Available Within 7 Days", exact: true })
+    .click()
+  await page.getByRole("button", { name: "Search rooms", exact: true }).click()
+  await expect.poll(() => state.searches.length).toBe(1)
+  expect(state.searches[0].searchParams.get("availability")).toBe("DAYS_7")
+  expect(state.searches[0].searchParams.get("location")).toBe("Patna")
+  expect(state.searches[0].searchParams.get("maxRentPaise")).toBe("400000")
+  await expect(
+    page
+      .getByRole("article", { name: "Upcoming room" })
+      .getByText("Upcoming Vacancy", { exact: true })
+  ).toHaveCount(2)
+  await expect(
+    page.getByRole("button", { name: "Notify Me", exact: true })
+  ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Message owner", exact: true })
+  ).toHaveCount(0)
+  await page.getByLabel("Availability", { exact: true }).click()
+  await page
+    .getByRole("option", { name: "Available From Selected Date", exact: true })
+    .click()
+  await page.getByLabel("Preferred move-in date").fill(future(15))
+  await page.getByRole("button", { name: "Search rooms", exact: true }).click()
+  await expect.poll(() => state.searches.length).toBe(2)
+  expect(state.searches[1].searchParams.get("moveInDate")).toBe(future(15))
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    )
+  ).toBe(true)
+  await page.screenshot({
+    path: info.outputPath("upcoming-search-mobile.png"),
+    fullPage: true,
+  })
+})
+test("owner edit validates future dates and occupant consent before saving all availability details", async ({
+  page,
+}) => {
+  const state = await fixture(page, true)
+  await page.goto("/edit-room/95")
+  await expect(
+    page.getByRole("combobox", { name: "Room availability", exact: true })
+  ).toHaveText("Upcoming Vacancy")
+  await page.getByLabel("Expected availability date").fill("2020-01-01")
+  await page.getByRole("button", { name: "Save changes", exact: true }).click()
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "Choose a future expected availability date" })
+  ).toContainText("future expected availability date")
+  expect(state.multipart).toBe("")
+  await page.getByLabel("Expected availability date").fill(future(20))
+  await page
+    .getByRole("checkbox", {
+      name: "The current occupant has consented",
+      exact: false,
+    })
+    .uncheck()
+  await page.getByRole("button", { name: "Save changes", exact: true }).click()
+  await expect(
+    page.getByRole("alert").filter({ hasText: "occupant consent" })
+  ).toContainText("occupant consent")
+  await page
+    .getByRole("checkbox", {
+      name: "The current occupant has consented",
+      exact: false,
+    })
+    .check()
+  await page.getByRole("button", { name: "Save changes", exact: true }).click()
+  await expect(
+    page.getByRole("heading", { name: "Room updated successfully." })
+  ).toBeVisible()
+  expect(state.multipart).toContain("UPCOMING_VACANCY")
+  expect(state.multipart).toContain(future(20))
+  expect(state.multipart).toContain('"occupantConsent":true')
+})
+test("seekers subscribe/unsubscribe and request a consent-based visit without reserving the room", async ({
+  page,
+}) => {
+  const state = await fixture(page)
+  await page.goto("/rooms/95")
+  await page.getByRole("button", { name: "Notify Me", exact: true }).click()
+  await expect(
+    page.getByRole("button", {
+      name: "Unsubscribe from vacancy alerts",
+      exact: true,
+    })
+  ).toBeVisible()
+  expect(state.subscribed).toBe(true)
+  await page
+    .getByRole("button", {
+      name: "Unsubscribe from vacancy alerts",
+      exact: true,
+    })
+    .click()
+  expect(state.subscribed).toBe(false)
+  await page
+    .getByRole("button", { name: "Schedule Visit", exact: true })
+    .click()
+  await page
+    .getByLabel("Preferred visit time (India time)")
+    .fill(future(2) + "T11:30")
+  await page.getByRole("button", { name: "Request visit", exact: true }).click()
+  await expect(
+    page.getByText("Visit request sent.", { exact: false })
+  ).toBeVisible()
+  expect(state.visits[0].status).toBe("PENDING")
+  expect(state.room.availability.status).toBe("UPCOMING_VACANCY")
+  await page.getByRole("button", { name: "Cancel visit", exact: true }).click()
+  await expect(
+    page.getByText("IST · CANCELLED", { exact: false })
+  ).toBeVisible()
+})
+test("owner manages the same listing and sees interest/enquiry counts", async ({
+  page,
+}) => {
+  const state = await fixture(page, true)
+  await page.goto("/profile")
+  await page
+    .getByRole("button", { name: "Room actions: Upcoming room", exact: true })
+    .click()
+  await page
+    .getByRole("menuitem", { name: "Manage availability", exact: true })
+    .click()
+  const dialog = page.getByRole("dialog")
+  await expect(
+    dialog.getByText("Interested seeker", { exact: true })
+  ).toBeVisible()
+  await expect(
+    dialog.getByRole("link", { name: "2 enquiries", exact: true })
+  ).toBeVisible()
+  await dialog
+    .getByRole("button", { name: "Confirm available now", exact: true })
+    .click()
+  await dialog
+    .getByRole("button", { name: "Save availability", exact: true })
+    .click()
+  await expect(dialog).toHaveCount(0)
+  expect(
+    (state.updates[0] as { availability: { status: string } }).availability
+      .status
+  ).toBe("AVAILABLE_NOW")
+  await expect(page.getByTestId("owner-availability")).toHaveText(
+    "Available Now"
+  )
+})
+test("overdue expected dates show confirmation pending instead of confirmed availability", async ({
+  page,
+}) => {
+  const state = await fixture(page)
+  state.room.availability = {
+    ...state.room.availability,
+    expectedDate: "2020-01-01",
+    confirmationPending: true,
+    daysRemaining: 0,
+  }
+  await page.goto("/rooms/95")
+  await expect(
+    page.getByText("Availability Confirmation Pending", { exact: true })
+  ).toHaveCount(2)
+  await expect(page.getByText("Available Now", { exact: true })).toHaveCount(0)
+  await expect(
+    page.getByText("0 days remaining (expected)", { exact: true })
+  ).toHaveCount(0)
+})

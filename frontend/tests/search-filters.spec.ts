@@ -21,7 +21,7 @@ test("typed partial place search has no automatic GPS or distance constraint", a
   page,
 }) => {
   await page.goto("/")
-  await expect(page.getByLabel("Within")).toHaveText("No distance limit")
+  await expect(page.getByLabel("Within")).toHaveText("None")
   await page.evaluate(() => {
     Object.defineProperty(navigator.geolocation, "getCurrentPosition", {
       configurable: true,
@@ -62,11 +62,9 @@ test("near me defaults to address matching and radius can be added then removed"
   const unlimited = page.waitForRequest(
     (r) => r.url().includes("/properties?") && !r.url().includes("radiusKm=")
   )
-  await page
-    .getByRole("option", { name: "No distance limit", exact: true })
-    .click()
+  await page.getByRole("option", { name: "None", exact: true }).click()
   await unlimited
-  await expect(page.getByLabel("Within")).toHaveText("No distance limit")
+  await expect(page.getByLabel("Within")).toHaveText("None")
 })
 
 test("distance filter requests GPS and preserves the typed place", async ({
@@ -84,7 +82,7 @@ test("distance filter requests GPS and preserves the typed place", async ({
     page.getByLabel("City or locality", { exact: true })
   ).toHaveValue("Patan")
   await page.getByLabel("City or locality", { exact: true }).fill("Bihar")
-  await expect(page.getByLabel("Within")).toHaveText("No distance limit")
+  await expect(page.getByLabel("Within")).toHaveText("None")
 })
 
 test("failed reverse lookup does not list arbitrary rooms without a radius", async ({

@@ -11,7 +11,9 @@ import { comm } from "@/lib/communications"
 import { enablePush, disablePush, pushOnDevice } from "@/lib/pwa"
 type Notice = {
   id: number
-  conversationId: number
+  conversationId: number | null
+  roomId?: number | null
+  url?: string | null
   kind: string
   title: string
   unreadCount: number
@@ -117,7 +119,7 @@ export function Notifications() {
               <article key={n.id} className="space-y-2 rounded-xl border p-4">
                 <Link
                   className="font-semibold underline"
-                  href={"/messages?conversation=" + n.conversationId}
+                  href={n.url || "/messages?conversation=" + n.conversationId}
                   onClick={() =>
                     void comm("/notifications/" + n.id + "/read", {}).catch(
                       () => {}
@@ -155,28 +157,30 @@ export function Notifications() {
                   >
                     Delete
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(async () => {
-                        const t = await comm<{
-                          settings: {
-                            archived: boolean
-                            muted: boolean
-                            blocked: boolean
-                          }
-                        }>("/conversations/" + n.conversationId + "/messages")
-                        await comm(
-                          "/conversations/" + n.conversationId + "/settings",
-                          { ...t.settings, muted: true }
-                        )
-                      })
-                    }
-                  >
-                    Mute conversation
-                  </Button>
+                  {n.conversationId != null && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          const t = await comm<{
+                            settings: {
+                              archived: boolean
+                              muted: boolean
+                              blocked: boolean
+                            }
+                          }>("/conversations/" + n.conversationId + "/messages")
+                          await comm(
+                            "/conversations/" + n.conversationId + "/settings",
+                            { ...t.settings, muted: true }
+                          )
+                        })
+                      }
+                    >
+                      Mute conversation
+                    </Button>
+                  )}
                 </div>
               </article>
             ))}

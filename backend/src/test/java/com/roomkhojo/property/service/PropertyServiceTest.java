@@ -23,10 +23,11 @@ import com.roomkhojo.property.repository.PropertyRepository;
 
 @ExtendWith(MockitoExtension.class)
 class PropertyServiceTest {
+    @Mock AvailabilityService availability;
 
     @org.junit.jupiter.api.Test
     void editingRequiresOwnerAndRejectsAnotherRoomsPhotos() {
-        PropertyService service = new PropertyService(repository, images, files, audit);
+        PropertyService service = new PropertyService(repository, images, files, audit, availability);
         assertThrows(ResponseStatusException.class, () -> service.updateOwned(10L, 20L, null, List.of(5L), List.of()));
         when(repository.lockOwned(10L, 20L)).thenReturn(true);
         when(repository.activeImageIds(20L)).thenReturn(List.of(7L));
@@ -37,31 +38,29 @@ class PropertyServiceTest {
 
     @org.junit.jupiter.api.Test
     void ownerCannotChangeOrDeleteAnotherOwnersRoom() {
-        PropertyService service = new PropertyService(repository, images, files, audit);
+        PropertyService service = new PropertyService(repository, images, files, audit, availability);
+        org.mockito.Mockito.doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND)).when(availability).update(org.mockito.ArgumentMatchers.eq(10L),org.mockito.ArgumentMatchers.eq(20L),org.mockito.ArgumentMatchers.any());
         assertThrows(ResponseStatusException.class, () -> service.setAvailability(10L, 20L, false));
         assertThrows(ResponseStatusException.class, () -> service.removeOwned(10L, 20L));
-        verify(repository).setAvailability(10L, 20L, false);
+        verify(availability).update(org.mockito.ArgumentMatchers.eq(10L),org.mockito.ArgumentMatchers.eq(20L),org.mockito.ArgumentMatchers.any());
         verify(repository).removeOwned(10L, 20L);
         verifyNoInteractions(audit);
     }
 
     @org.junit.jupiter.api.Test
     void ownerCanBookRestoreAndDeleteWithAudit() {
-        PropertyService service = new PropertyService(repository, images, files, audit);
-        when(repository.setAvailability(10L, 20L, false)).thenReturn(1);
-        when(repository.setAvailability(10L, 20L, true)).thenReturn(1);
+        PropertyService service = new PropertyService(repository, images, files, audit, availability);
         when(repository.removeOwned(10L, 20L)).thenReturn(1);
         service.setAvailability(10L, 20L, false);
         service.setAvailability(10L, 20L, true);
         service.removeOwned(10L, 20L);
-        verify(audit).record(10L, "PROPERTY_AVAILABILITY_CHANGED", "properties", 20L, "Booked / unavailable");
-        verify(audit).record(10L, "PROPERTY_AVAILABILITY_CHANGED", "properties", 20L, "Available");
+        verify(availability,org.mockito.Mockito.times(2)).update(org.mockito.ArgumentMatchers.eq(10L),org.mockito.ArgumentMatchers.eq(20L),org.mockito.ArgumentMatchers.any());
         verify(audit).record(10L, "PROPERTY_DELETED", "properties", 20L, "Owner removed listing");
     }
 
     @org.junit.jupiter.api.Test
     void emptyLocationNeverListsAllRooms() {
-        PropertyService service = new PropertyService(repository, images, files, audit);
+        PropertyService service = new PropertyService(repository, images, files, audit, availability);
         assertEquals(List.of(), service.search(new PropertySearchRequest(" ", 500000L, null, null, null, 0, 0, 24)));
         verifyNoInteractions(repository);
     }
@@ -74,7 +73,7 @@ class PropertyServiceTest {
     @ParameterizedTest
     @MethodSource("invalidSearches")
     void rejectsInvalidSearchBeforeCallingRepository(PropertySearchRequest request) {
-        PropertyService service = new PropertyService(repository, images, files, audit);
+        PropertyService service = new PropertyService(repository, images, files, audit, availability);
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class, () -> service.search(request));
 

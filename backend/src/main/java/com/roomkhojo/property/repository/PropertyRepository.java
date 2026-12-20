@@ -95,6 +95,15 @@ public class PropertyRepository {
             parameters.addValue("lat", request.lat()).addValue("lon", request.lon());
         } else sql.append(", NULL distance_km");
         sql.append(" FROM properties p WHERE p.status='PUBLISHED' AND p.is_active=TRUE AND p.moderation_status='APPROVED' AND EXISTS (SELECT 1 FROM users u WHERE u.user_id=p.owner_user_id AND u.status='ACTIVE' AND u.is_active=TRUE)");
+        sql.append(" AND p.availability_status<>'OCCUPIED'");
+        String availability=request.availability()==null?"ALL":request.availability();
+        java.time.LocalDate today=com.roomkhojo.property.dto.response.AvailabilityResponse.today();
+        if("NOW".equals(availability)) sql.append(" AND p.availability_status='AVAILABLE_NOW'");
+        else if(!"ALL".equals(availability)) {
+            java.time.LocalDate until="DATE".equals(availability)?request.moveInDate():today.plusDays(Integer.parseInt(availability.substring(5)));
+            sql.append(" AND (p.availability_status='AVAILABLE_NOW' OR (p.availability_status='UPCOMING_VACANCY' AND p.expected_availability_date>:today AND p.expected_availability_date<=:until))");
+            parameters.addValue("today",java.sql.Date.valueOf(today)).addValue("until",java.sql.Date.valueOf(until));
+        }
         if (request.maxRentPaise() != null) {
             sql.append(" AND p.monthly_rent_paise <= :maxRent");
             parameters.addValue("maxRent", request.maxRentPaise());
@@ -133,7 +142,7 @@ public class PropertyRepository {
         // Fetch photo metadata only for the final page, then restore relevance order and distances.
         var photos=jdbc.query(SELECT_WITHOUT_DISTANCE+" FROM properties p WHERE p.property_id IN (:ids)",Map.of("ids",ids),mapper)
                 .stream().collect(java.util.stream.Collectors.toMap(PropertyResponse::id,java.util.function.Function.identity()));
-        return matches.stream().map(m->{var r=m.room();return new PropertyResponse(r.id(),r.title(),r.type(),r.city(),r.locality(),r.monthlyRentPaise(),r.description(),photos.get(r.id()).imageUrl(),r.distanceKm(),r.createdAt(),r.address(),r.pinCode(),r.status(),r.moderationStatus(),r.moderationReason(),r.latitude(),r.longitude(),r.locationShared(),r.negotiable(),r.badges());}).toList();
+        return matches.stream().map(m->{var r=m.room();return new PropertyResponse(r.id(),r.title(),r.type(),r.city(),r.locality(),r.monthlyRentPaise(),r.description(),photos.get(r.id()).imageUrl(),r.distanceKm(),r.createdAt(),r.address(),r.pinCode(),r.status(),r.moderationStatus(),r.moderationReason(),r.latitude(),r.longitude(),r.locationShared(),r.negotiable(),r.badges(),r.availability());}).toList();
     }
 
     public Optional<PropertyResponse> findPublished(long id) {
@@ -156,7 +165,7 @@ public class PropertyRepository {
 
     public int setAvailability(long ownerId, long id, boolean available) {
         return jdbc.update("""
-                UPDATE properties SET status=:status, updated_by_user_id=:owner
+                UPDATE properties SET status=:status, availability_status=IF(:status='BOOKED','OCCUPIED','AVAILABLE_NOW'), expected_availability_date=NULL, advance_visits=FALSE, occupant_visit_consent=FALSE, availability_version=availability_version+1, updated_by_user_id=:owner
                 WHERE property_id=:id AND owner_user_id=:owner AND is_active=TRUE
                   AND status IN ('PUBLISHED', 'BOOKED')
                 """, Map.of("owner", ownerId, "id", id, "status", available ? "PUBLISHED" : "BOOKED"));
@@ -172,7 +181,7 @@ public class PropertyRepository {
                 Map.of("id", id, "owner", ownerId), (rs, row) -> new PropertyCreateRequest(
                         rs.getString("title"), rs.getString("category"), rs.getString("city"), rs.getString("locality"),
                         rs.getLong("monthly_rent_paise"), rs.getString("description"), rs.getBigDecimal("latitude"), rs.getBigDecimal("longitude"),
-                        rs.getString("contact_phone"), rs.getBoolean("contact_consent"), rs.getString("address"), rs.getString("pin_code"), rs.getBoolean("location_shared"),rs.getBoolean("negotiable"),com.roomkhojo.property.dto.PropertyBadges.decode(rs.getString("badges"))))
+                        rs.getString("contact_phone"), rs.getBoolean("contact_consent"), rs.getString("address"), rs.getString("pin_code"), rs.getBoolean("location_shared"),rs.getBoolean("negotiable"),com.roomkhojo.property.dto.PropertyBadges.decode(rs.getString("badges")),new com.roomkhojo.property.dto.request.AvailabilityRequest("BOOKED".equals(rs.getString("status"))?"OCCUPIED":rs.getString("availability_status"),rs.getObject("expected_availability_date",java.time.LocalDate.class),rs.getBoolean("advance_enquiries"),rs.getBoolean("advance_visits"),rs.getBoolean("occupant_visit_consent"),rs.getString("availability_remarks"))))
                 .stream().findFirst();
     }
 

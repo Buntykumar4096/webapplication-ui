@@ -45,6 +45,10 @@ async function fixture(page: Page, initial = true) {
       details++
       return r.fulfill({ json: room })
     }
+    if (p.endsWith("/vacancy"))
+      return r.fulfill({
+        json: { subscribed: false, owner: false, visits: [] },
+      })
     if (p.endsWith("/photos")) {
       photos++
       return r.fulfill({ json: [] })

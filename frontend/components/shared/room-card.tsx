@@ -1,4 +1,7 @@
 "use client"
+import { RoomAvailabilityInfo } from "./room-availability"
+import { availabilityLabel, roomAvailability } from "@/lib/rooms/availability"
+import { VacancySubscribeButton } from "@/components/features/rooms/vacancy-actions"
 import { RoomBadges } from "@/components/shared/room-badges"
 import Link from "next/link"
 import type { ReactNode } from "react"
@@ -15,12 +18,14 @@ export function RoomCard({
   onSave,
   owner = false,
   actions,
+  loggedIn = false,
 }: {
   room: Room
   saved?: boolean
   onSave?: () => void
   owner?: boolean
   actions?: ReactNode
+  loggedIn?: boolean
 }) {
   const t = useT(),
     href = "/rooms/" + room.id
@@ -41,17 +46,17 @@ export function RoomCard({
           className="h-56 w-full"
         />
       </Link>
-      {owner && (
+      {(owner || roomAvailability(room).status === "UPCOMING_VACANCY") && (
         <span
           data-testid="owner-availability"
           className={
-            "pointer-events-none absolute top-3 left-3 rounded-full border px-3 py-1.5 text-xs font-bold shadow-sm " +
-            (room.status === "BOOKED"
+            "pointer-events-none absolute top-3 left-3 max-w-[calc(100%-5rem)] rounded-full border px-3 py-1.5 text-xs font-bold shadow-sm " +
+            (roomAvailability(room).status !== "AVAILABLE_NOW"
               ? "border-amber-200 bg-amber-50 text-amber-900"
               : "border-emerald-200 bg-emerald-50 text-emerald-900")
           }
         >
-          {t(room.status === "BOOKED" ? "Booked" : "Available")}
+          {t(availabilityLabel(room))}
         </span>
       )}
       {onSave && (
@@ -88,6 +93,7 @@ export function RoomCard({
           </span>
         </Link>
         <RoomBadges badges={room.badges} />
+        <RoomAvailabilityInfo room={room} />
         {room.locationShared === true && room.distanceKm != null && (
           <p className="mt-2 text-sm text-primary">
             {room.distanceKm.toFixed(1)} km away (straight line)
@@ -119,6 +125,11 @@ export function RoomCard({
             </small>
           )}
         </div>
+        {!owner && roomAvailability(room).status === "UPCOMING_VACANCY" && (
+          <div className="mt-4">
+            <VacancySubscribeButton room={room} loggedIn={loggedIn} />
+          </div>
+        )}
         {actions && <div className="mt-4">{actions}</div>}
       </div>
     </Card>

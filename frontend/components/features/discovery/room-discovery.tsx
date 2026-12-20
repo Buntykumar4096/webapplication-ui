@@ -23,9 +23,14 @@ import { Card } from "@/components/ui/card"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { SelectField } from "@/components/ui/select-field"
+import { acceptsEnquiries } from "@/lib/rooms/availability"
 import { ChatOwner } from "@/components/features/communication/chat-owner"
 import { useRoomDiscovery } from "@/hooks/use-room-discovery"
-import { radiusOptions, roomTypes } from "@/config/room-options"
+import {
+  radiusOptions,
+  roomTypes,
+  availabilityFilters,
+} from "@/config/room-options"
 
 export default function RoomDiscovery() {
   const t = useT()
@@ -152,6 +157,41 @@ export default function RoomDiscovery() {
                 {t("Search rooms")}
               </Button>
             </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
+              <Field id="search-availability" label={t("Availability")}>
+                <SelectField
+                  id="search-availability"
+                  value={discovery.form.availability || "ALL"}
+                  onValueChange={(value) =>
+                    discovery.setForm({
+                      ...discovery.form,
+                      availability: value,
+                    })
+                  }
+                  options={availabilityFilters}
+                />
+              </Field>
+              {discovery.form.availability === "DATE" && (
+                <Field
+                  id="move-in-date"
+                  label={t("Preferred move-in date")}
+                  required
+                >
+                  <Input
+                    id="move-in-date"
+                    type="date"
+                    required
+                    value={discovery.form.moveInDate || ""}
+                    onChange={(e) =>
+                      discovery.setForm({
+                        ...discovery.form,
+                        moveInDate: e.target.value,
+                      })
+                    }
+                  />
+                </Field>
+              )}
+            </div>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <Button
                 variant="secondary"
@@ -261,14 +301,17 @@ export default function RoomDiscovery() {
               <RoomCard
                 key={room.id}
                 room={room}
+                loggedIn={!!discovery.user}
                 saved={discovery.saved.includes(room.id)}
                 onSave={() => void discovery.toggleSaved(room.id)}
                 actions={
-                  <ChatOwner
-                    roomId={room.id}
-                    loggedIn={!!discovery.user}
-                    available={room.status !== "BOOKED"}
-                  />
+                  acceptsEnquiries(room) ? (
+                    <ChatOwner
+                      roomId={room.id}
+                      loggedIn={!!discovery.user}
+                      available={acceptsEnquiries(room)}
+                    />
+                  ) : null
                 }
               />
             ))}

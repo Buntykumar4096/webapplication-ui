@@ -45,6 +45,7 @@ test("homepage does not fetch rooms until a location is selected", async ({
   ).toHaveCount(0)
 })
 async function mockApi(page: Page, signedIn = true) {
+  let availabilityStatus = "PUBLISHED"
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname
     if (
@@ -101,13 +102,24 @@ async function mockApi(page: Page, signedIn = true) {
         json: { ...room, status: "PUBLISHED", moderationStatus: "APPROVED" },
       })
     if (path === "/api/v1/properties/51") return route.fulfill({ json: room })
+    if (path.endsWith("/vacancy"))
+      return route.fulfill({
+        json: { owner: false, subscribed: false, visits: [] },
+      })
     if (path.endsWith("/photos"))
       return route.fulfill({
         json: ["/api/v1/properties/images/1", "/api/v1/properties/images/2"],
       })
     if (path.endsWith("/feedback"))
       return route.fulfill({ status: 201, body: "" })
-    if (path.endsWith("/properties")) return route.fulfill({ json: [room] })
+    if (path.endsWith("/availability")) {
+      availabilityStatus = route.request().postDataJSON().available
+        ? "PUBLISHED"
+        : "BOOKED"
+      return route.fulfill({ status: 204 })
+    }
+    if (path.endsWith("/properties"))
+      return route.fulfill({ json: [{ ...room, status: availabilityStatus }] })
     return route.fulfill({ json: [] })
   })
 }
@@ -829,7 +841,7 @@ for (const width of [320, 768])
           exact: true,
         })
       await expect(card.getByTestId("owner-availability")).toHaveText(
-        "Available"
+        "Available Now"
       )
       await expect(message).toHaveText("")
       await expect(qr).toHaveText("")
@@ -840,10 +852,11 @@ for (const width of [320, 768])
         true
       )
       await actions.click()
-      await expect(page.getByRole("menuitem")).toHaveCount(3)
+      await expect(page.getByRole("menuitem")).toHaveCount(4)
       await expect(
         page.getByRole("menuitem", { name: "Edit room", exact: true })
       ).toBeFocused()
+      await page.keyboard.press("ArrowDown")
       await page.keyboard.press("ArrowDown")
       await expect(
         page.getByRole("menuitem", { name: "Mark booked", exact: true })
@@ -859,7 +872,9 @@ for (const width of [320, 768])
       await page
         .getByRole("menuitem", { name: "Mark booked", exact: true })
         .click()
-      await expect(card.getByTestId("owner-availability")).toHaveText("Booked")
+      await expect(card.getByTestId("owner-availability")).toHaveText(
+        "Occupied"
+      )
       await expect(
         page.getByText("Room marked booked. It is hidden from search.", {
           exact: true,
@@ -870,7 +885,7 @@ for (const width of [320, 768])
         .getByRole("menuitem", { name: "Available again", exact: true })
         .click()
       await expect(card.getByTestId("owner-availability")).toHaveText(
-        "Available"
+        "Available Now"
       )
       await qr.click()
       await expect(page.getByRole("dialog")).toBeVisible()

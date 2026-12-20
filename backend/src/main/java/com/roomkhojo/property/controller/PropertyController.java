@@ -34,8 +34,10 @@ import com.roomkhojo.property.service.PropertyService;
 public class PropertyController {
 
     private final PropertyService service;
+    private final com.roomkhojo.property.service.AvailabilityService availability;
 
-    public PropertyController(PropertyService service) {
+    public PropertyController(PropertyService service,com.roomkhojo.property.service.AvailabilityService availability) {
+        this.availability=availability;
         this.service = service;
     }
 
@@ -52,8 +54,9 @@ public class PropertyController {
             @RequestParam(required = false) Long maxRentPaise, @RequestParam(required = false) String type,
             @RequestParam(required = false) Double lat, @RequestParam(required = false) Double lon,
             @RequestParam(defaultValue = "0") double radiusKm, @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "24") int size) {
-        var rooms = service.search(new PropertySearchRequest(location, maxRentPaise, type, lat, lon, radiusKm, page, size));
+            @RequestParam(defaultValue = "24") int size, @RequestParam(defaultValue="ALL") String availability,
+            @RequestParam(required=false) @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate moveInDate) {
+        var rooms = service.search(new PropertySearchRequest(location, maxRentPaise, type, lat, lon, radiusKm, page, size,availability,moveInDate));
         return authentication == null ? rooms.stream().map(PropertyResponse::preview).toList() : rooms;
     }
 
@@ -90,7 +93,9 @@ public class PropertyController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void availability(Authentication authentication, @PathVariable long id,
             @Valid @RequestBody AvailabilityRequest request) {
-        service.setAvailability(userId(authentication), id, request.available());
+        if(request.availability()!=null) availability.update(userId(authentication),id,request.availability());
+        else if(request.available()!=null) service.setAvailability(userId(authentication), id, request.available());
+        else throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose availability");
     }
 
     @DeleteMapping("/owner/properties/{id}")
@@ -99,7 +104,7 @@ public class PropertyController {
         service.removeOwned(userId(authentication), id);
     }
 
-    public record AvailabilityRequest(@jakarta.validation.constraints.NotNull Boolean available) { }
+    public record AvailabilityRequest(Boolean available, @Valid com.roomkhojo.property.dto.request.AvailabilityRequest availability) { }
 
     @GetMapping("/properties/images/{id}")
     public ResponseEntity<byte[]> image(@PathVariable long id, Authentication authentication) {

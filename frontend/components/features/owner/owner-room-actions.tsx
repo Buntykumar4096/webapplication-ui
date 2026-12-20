@@ -16,11 +16,13 @@ export function OwnerRoomActions({
   busy,
   onAvailability,
   onDelete,
+  onManage,
 }: {
   room: Room
   busy: boolean
   onAvailability: (available: boolean) => void
   onDelete: () => void
+  onManage?: () => void
 }) {
   const t = useT(),
     id = useId(),
@@ -110,6 +112,20 @@ export function OwnerRoomActions({
               {t("Edit room")}
             </Link>
           </Button>
+          {onManage && (
+            <Button
+              role="menuitem"
+              variant="ghost"
+              className="w-full justify-start"
+              onClick={() => {
+                close()
+                onManage()
+              }}
+            >
+              <CalendarCheck className="size-4" />
+              {t("Manage availability")}
+            </Button>
+          )}
           {room.status === "BOOKED" ? (
             <Button
               role="menuitem"

@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dialog"
 import { GeneratePosterButton } from "@/components/features/posters/generate-poster"
 import { AccountSecurity } from "@/components/features/auth/account-security"
+import { ManageAvailability } from "@/components/features/owner/manage-availability"
 import { OwnerRoomActions } from "@/components/features/owner/owner-room-actions"
 import type { Room } from "@/types"
 
@@ -32,6 +33,7 @@ export default function OwnerProfile() {
 
   const account = useCurrentUser()
   const router = useRouter()
+  const [manageRoom, setManageRoom] = useState<Room | null>(null)
   const [rooms, setRooms] = useState<Room[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
@@ -48,13 +50,7 @@ export default function OwnerProfile() {
     setNotice("")
     try {
       await setRoomAvailable(room.id, available)
-      setRooms((previous) =>
-        previous.map((value) =>
-          value.id === room.id
-            ? { ...value, status: available ? "PUBLISHED" : "BOOKED" }
-            : value
-        )
-      )
+      setRooms(await ownerRooms())
       setNotice(
         available
           ? "Room is available again."
@@ -114,6 +110,13 @@ export default function OwnerProfile() {
   return (
     <main className="min-h-screen">
       <WorkspaceHeader />
+      {manageRoom && (
+        <ManageAvailability
+          room={manageRoom}
+          onClose={() => setManageRoom(null)}
+          onSaved={async () => setRooms(await ownerRooms())}
+        />
+      )}
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         {account.error && <Alert>{account.error}</Alert>}
         {account.loading && (
@@ -216,6 +219,7 @@ export default function OwnerProfile() {
                                 onAvailability={(available) =>
                                   void changeAvailability(room, available)
                                 }
+                                onManage={() => setManageRoom(room)}
                                 onDelete={() => setPendingDelete(room)}
                               />
                             </div>

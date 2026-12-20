@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label"
 import { SelectField } from "@/components/ui/select-field"
 import { Textarea } from "@/components/ui/textarea"
 import { GeneratePosterButton } from "@/components/features/posters/generate-poster"
+import { AvailabilityFields } from "./availability-fields"
 import { RoomBadgeSelect } from "./room-badge-select"
 import { roomTypes } from "@/config/room-options"
 import { formatRent } from "@/lib/format"
@@ -120,7 +121,11 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
             {t(
               editId
                 ? "Your changes have been saved."
-                : "Your room is visible in location searches unless it has been restricted by an administrator."
+                : listing.availability.status === "OCCUPIED"
+                  ? "Occupied rooms are hidden from search."
+                  : listing.availability.status === "UPCOMING_VACANCY"
+                    ? "Your upcoming vacancy is listed with an expected date, subject to owner confirmation."
+                    : "Your room is visible in location searches unless it has been restricted by an administrator."
             )}
           </p>
           {listing.createdId && (
@@ -160,6 +165,11 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                   </div>
                 </div>
                 <div className="grid gap-5 sm:grid-cols-2">
+                  <AvailabilityFields
+                    value={listing.availability}
+                    onChange={listing.setAvailability}
+                    error={listing.fieldErrors.availability}
+                  />
                   <Field
                     id="title"
                     error={listing.fieldErrors.title}

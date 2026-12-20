@@ -26,7 +26,10 @@ public record PropertyCreateRequest(
         @Pattern(regexp = "(?:[0-9]{10})?") String contactPhone,
         boolean contactConsent,
         @Size(max = 300) String address,
-        @Pattern(regexp = "[1-9][0-9]{5}", message = "Enter a valid 6-digit PIN code") String pinCode, boolean locationShared, boolean negotiable, @Size(max = 14) List<String> badges) {
+        @Pattern(regexp = "[1-9][0-9]{5}", message = "Enter a valid 6-digit PIN code") String pinCode, boolean locationShared, boolean negotiable, @Size(max = 14) List<String> badges, @jakarta.validation.Valid AvailabilityRequest availability) {
+    public PropertyCreateRequest(String title,String type,String city,String locality,Long rent,String description,BigDecimal latitude,BigDecimal longitude,String phone,boolean consent,String address,String pinCode,boolean shared,boolean negotiable,List<String> badges) {
+        this(title,type,city,locality,rent,description,latitude,longitude,phone,consent,address,pinCode,shared,negotiable,badges,null);
+    }
     public PropertyCreateRequest { badges = badges == null ? List.of() : java.util.Collections.unmodifiableList(new java.util.ArrayList<>(badges)); }
     public PropertyCreateRequest(String title,String type,String city,String locality,Long rent,String description,BigDecimal latitude,BigDecimal longitude,String phone,boolean consent,String address,String pinCode,boolean shared,boolean negotiable) {
         this(title,type,city,locality,rent,description,latitude,longitude,phone,consent,address,pinCode,shared,negotiable,List.of());

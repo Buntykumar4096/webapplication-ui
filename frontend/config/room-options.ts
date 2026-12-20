@@ -18,4 +18,19 @@ export const radiusOptions = [
   })),
 ]
 
-export const defaultSearch = { location: "", budget: "", type: "" }
+export const defaultSearch = {
+  location: "",
+  budget: "",
+  type: "",
+  availability: "ALL",
+  moveInDate: "",
+}
+
+export const availabilityFilters = [
+  { value: "ALL", label: "All Rooms" },
+  { value: "NOW", label: "Available Now" },
+  { value: "DAYS_7", label: "Available Within 7 Days" },
+  { value: "DAYS_15", label: "Available Within 15 Days" },
+  { value: "DAYS_30", label: "Available Within 30 Days" },
+  { value: "DATE", label: "Available From Selected Date" },
+]

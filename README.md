@@ -33,3 +33,5 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-local.ps
 Open `http://localhost:3000`. The script checks API readiness and the frontend API proxy. Use `-FrontendPort 3001` if needed. Browser requests use the same-origin `/api/v1` proxy; the API stores account/listing data in local MySQL and serves uploaded photo files.
 
 Frontend organization and commands are documented in [docs/FRONTEND.md](docs/FRONTEND.md). The frontend has a database-backed browser workflow test (`npm test` after `npm run build`) covering signup/login, owner photo upload, profile cards, location/budget search, saved rooms and owner contact. This test cleans up its own accounts and photos.
+
+Upcoming vacancy lifecycle, availability filters, owner controls and notification integration are documented in [docs/UPCOMING_VACANCY.md](docs/UPCOMING_VACANCY.md).

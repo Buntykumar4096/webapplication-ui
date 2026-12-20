@@ -29,18 +29,22 @@ public class PropertyService {
     private final ImageService images;
     private final PhotoStorage files;
     private final AuditRepository audit;
+    private final AvailabilityService availability;
 
-    public PropertyService(PropertyRepository repository, ImageService images, PhotoStorage files, AuditRepository audit) {
+    public PropertyService(PropertyRepository repository, ImageService images, PhotoStorage files, AuditRepository audit, AvailabilityService availability) {
         this.repository = repository;
         this.images = images;
         this.files = files;
         this.audit = audit;
+        this.availability = availability;
     }
 
     @Transactional
     public PropertyCreatedResponse create(long ownerId, PropertyCreateRequest request, List<MultipartFile> photos) {
         List<byte[]> clean = images.sanitize(photos);
+        if(request.availability()!=null) availability.validate(request.availability(),null);
         long id = repository.create(ownerId, request);
+        if(request.availability()!=null) availability.update(ownerId,id,request.availability());
         for (int i = 0; i < clean.size(); i++) {
             try {
                 byte[] photo = clean.get(i);
@@ -99,6 +103,7 @@ public class PropertyService {
         }
         var clean = added == 0 ? List.<byte[]>of() : images.sanitize(photos);
         repository.updateOwned(ownerId, id, request);
+        if(request.availability()!=null) availability.update(ownerId,id,request.availability());
         repository.retainImages(id, retained);
         for (int index = 0; index < clean.size(); index++) {
             byte[] photo = clean.get(index);
@@ -111,15 +116,12 @@ public class PropertyService {
 
     @Transactional
     public void setAvailability(long ownerId, long id, boolean available) {
-        if (repository.setAvailability(ownerId, id, available) == 0) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Room not found in your listings");
-        }
-        audit.record(ownerId, "PROPERTY_AVAILABILITY_CHANGED", "properties", id,
-                available ? "Available" : "Booked / unavailable");
+        availability.update(ownerId,id,new com.roomkhojo.property.dto.request.AvailabilityRequest(available?"AVAILABLE_NOW":"OCCUPIED",null,true,false,false,""));
     }
 
     @Transactional
     public void removeOwned(long ownerId, long id) {
+        availability.cancelForRemoval(ownerId,id);
         if (repository.removeOwned(ownerId, id) == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Room not found in your listings");
         }
@@ -180,6 +182,8 @@ public class PropertyService {
     }
 
     private void validateSearch(PropertySearchRequest request) {
+        String filter=request.availability()==null?"ALL":request.availability();
+        if(!java.util.Set.of("ALL","NOW","DAYS_7","DAYS_15","DAYS_30","DATE").contains(filter)||("DATE".equals(filter)&&request.moveInDate()==null)||(request.moveInDate()!=null&&(request.moveInDate().isBefore(com.roomkhojo.property.dto.response.AvailabilityResponse.today())||request.moveInDate().isAfter(com.roomkhojo.property.dto.response.AvailabilityResponse.today().plusYears(2)))))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a valid availability filter and move-in date");
         Double lat = request.lat();
         Double lon = request.lon();
         boolean invalidCoordinates = (lat == null) != (lon == null)

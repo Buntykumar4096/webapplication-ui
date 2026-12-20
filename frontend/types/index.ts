@@ -11,7 +11,22 @@ export type User = {
   profileComplete?: boolean
 }
 
+export type AvailabilityStatus =
+  "AVAILABLE_NOW" | "UPCOMING_VACANCY" | "OCCUPIED"
+export type RoomAvailability = {
+  status: AvailabilityStatus
+  expectedDate: string | null
+  advanceEnquiries: boolean
+  advanceVisits: boolean
+  occupantConsent: boolean
+  remarks: string
+  version?: number
+  confirmationPending?: boolean
+  daysRemaining?: number | null
+}
+
 export type Room = {
+  availability?: RoomAvailability
   badges?: string[]
   negotiable?: boolean
   locationShared?: boolean
@@ -35,4 +50,10 @@ export type Room = {
 }
 
 export type Coordinates = { latitude: number; longitude: number }
-export type RoomSearch = { location: string; budget: string; type: string }
+export type RoomSearch = {
+  location: string
+  budget: string
+  type: string
+  availability?: string
+  moveInDate?: string
+}

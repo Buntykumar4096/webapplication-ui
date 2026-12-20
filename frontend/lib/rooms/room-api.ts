@@ -32,6 +32,9 @@ export async function searchRooms(
   if (search.budget)
     params.set("maxRentPaise", String(Math.round(Number(search.budget) * 100)))
   if (search.type) params.set("type", search.type)
+  if (search.availability) params.set("availability", search.availability)
+  if (search.availability === "DATE" && search.moveInDate)
+    params.set("moveInDate", search.moveInDate)
   if (coordinates) {
     params.set("lat", String(coordinates.latitude))
     params.set("lon", String(coordinates.longitude))
@@ -76,4 +79,19 @@ export async function createRoom(body: FormData) {
   return (
     await api("/owner/properties", { method: "POST", body }, true)
   ).json() as Promise<{ id: number }>
+}
+
+export async function updateRoomAvailability(
+  id: number,
+  availability: import("@/types").RoomAvailability
+) {
+  await api(
+    `/owner/properties/${id}/availability`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ availability }),
+    },
+    true
+  )
 }

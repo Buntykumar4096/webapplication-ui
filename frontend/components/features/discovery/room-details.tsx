@@ -2,6 +2,13 @@
 
 import { useT } from "@/components/shared/app-preferences"
 
+import { RoomAvailabilityInfo } from "@/components/shared/room-availability"
+import { VacancyActions } from "@/components/features/rooms/vacancy-actions"
+import {
+  acceptsEnquiries,
+  availabilityLabel,
+  roomAvailability,
+} from "@/lib/rooms/availability"
 import { ChatOwner } from "@/components/features/communication/chat-owner"
 import { RoomBadges } from "@/components/shared/room-badges"
 import Link from "next/link"
@@ -52,8 +59,9 @@ export function RoomDetails({
           </p>
         )}
         <p role="status" className="my-3 rounded-lg bg-muted p-3 font-semibold">
-          {t(room.status === "BOOKED" ? "Booked / Unavailable" : "Available")}
+          {t(availabilityLabel(room))}
         </p>
+        <RoomAvailabilityInfo room={room} />
         <RoomLocationDetails room={room} />
         <p className="my-6 text-2xl font-bold">
           {formatRent(room.monthlyRentPaise)}
@@ -64,15 +72,18 @@ export function RoomDetails({
         </p>
         <section
           aria-label={t("Contact owner")}
-          className="mb-6 rounded-xl border border-primary/30 bg-primary/5 p-4"
+          className="mb-6 space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4"
         >
-          <ChatOwner
-            key={room.id}
-            roomId={room.id}
-            loggedIn={!!user}
-            available={room.status !== "BOOKED"}
-            intent={intent}
-          />
+          {acceptsEnquiries(room) && (
+            <ChatOwner
+              key={room.id}
+              roomId={room.id}
+              loggedIn={!!user}
+              available={acceptsEnquiries(room)}
+              intent={intent}
+            />
+          )}
+          <VacancyActions room={room} />
         </section>
         {room.description && (
           <section
@@ -92,7 +103,7 @@ export function RoomDetails({
             variant="outline"
             size="lg"
             onClick={onSave}
-            disabled={room.status === "BOOKED"}
+            disabled={roomAvailability(room).status === "OCCUPIED"}
             aria-pressed={saved}
           >
             <Heart className="size-4" fill={saved ? "currentColor" : "none"} />
