@@ -92,7 +92,7 @@ public class PropertyController {
     @PutMapping("/owner/properties/{id}/availability")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void availability(Authentication authentication, @PathVariable long id,
-            @Valid @RequestBody AvailabilityRequest request) {
+            @Valid @RequestBody AvailabilityUpdateRequest request) {
         if(request.availability()!=null) availability.update(userId(authentication),id,request.availability());
         else if(request.available()!=null) service.setAvailability(userId(authentication), id, request.available());
         else throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose availability");
@@ -104,7 +104,7 @@ public class PropertyController {
         service.removeOwned(userId(authentication), id);
     }
 
-    public record AvailabilityRequest(Boolean available, @Valid com.roomkhojo.property.dto.request.AvailabilityRequest availability) { }
+    public record AvailabilityUpdateRequest(Boolean available, @Valid com.roomkhojo.property.dto.request.AvailabilityRequest availability) { }
 
     @GetMapping("/properties/images/{id}")
     public ResponseEntity<byte[]> image(@PathVariable long id, Authentication authentication) {
