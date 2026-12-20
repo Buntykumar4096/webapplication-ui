@@ -91,7 +91,7 @@ test("one account request is shared across components and reused on navigation",
   await expect(
     page.getByRole("heading", { name: "My rooms", exact: true })
   ).toBeVisible()
-  await page.getByRole("link", { name: "RoomKhojo home", exact: true }).click()
+  await page.getByRole("link", { name: "Kamrawala home", exact: true }).click()
   await page
     .getByRole("link", { name: "List your room", exact: true })
     .first()

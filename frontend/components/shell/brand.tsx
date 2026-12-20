@@ -1,28 +1,38 @@
+import Image from "next/image"
 import Link from "next/link"
-import { Home } from "lucide-react"
-
-export function Brand({ compact = false }: { compact?: boolean }) {
+export function Brand({
+  compact = false,
+  className = "",
+}: {
+  compact?: boolean
+  className?: string
+}) {
   return (
     <Link
       href="/"
-      aria-label="RoomKhojo home"
+      aria-label="Kamrawala home"
       className={
-        "inline-flex shrink-0 items-center font-bold tracking-tight text-foreground " +
-        (compact
-          ? "text-base min-[375px]:text-xl sm:text-2xl"
-          : "text-xl sm:text-2xl")
+        "brand-logo relative inline-block shrink-0 overflow-hidden rounded-md bg-white align-middle focus-visible:outline-2 focus-visible:outline-ring " +
+        (compact ? "w-[140px] min-[375px]:w-[180px] sm:w-60" : "w-60") +
+        " " +
+        className
       }
+      style={{ aspectRatio: "1691 / 446" }}
     >
-      <span
-        className={
-          "mr-2 grid place-items-center rounded-lg bg-primary text-primary-foreground " +
-          (compact ? "size-8 sm:size-10" : "size-9")
+      <Image
+        src="/brand/kamrawala-logo.png"
+        alt="Kamrawala"
+        width={2172}
+        height={724}
+        sizes={
+          compact
+            ? "(max-width: 374px) 180px, (max-width: 639px) 232px, 310px"
+            : "310px"
         }
-      >
-        <Home className="size-5" />
-      </span>
-      room<span className="font-normal">khojo</span>
-      <span className="text-accent">.</span>
+        preload={compact}
+        className="absolute h-auto max-w-none"
+        style={{ width: "128.44%", left: "-14.96%", top: "-34.3%" }}
+      />
     </Link>
   )
 }

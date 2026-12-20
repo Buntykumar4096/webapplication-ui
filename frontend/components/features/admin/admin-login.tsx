@@ -97,7 +97,7 @@ export function AdminLogin({
     <main className="admin-login">
       <section className="admin-card">
         <ShieldCheck size={38} />
-        <p className="admin-eyebrow">ROOMKHOJO ADMINISTRATION</p>
+        <p className="admin-eyebrow">KAMRAWALA ADMINISTRATION</p>
         <h1>{challenge ? "Authenticator verification" : "Admin sign in"}</h1>
         <p>Restricted access for authorized administrators.</p>
         <form key={challenge ? "mfa" : "password"} onSubmit={submit}>

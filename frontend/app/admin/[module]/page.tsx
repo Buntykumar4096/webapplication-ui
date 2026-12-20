@@ -1,7 +1,7 @@
 import { AdminPanel } from "@/components/features/admin/admin-panel"
 import { notFound } from "next/navigation"
 export const metadata = {
-  title: "Administration | RoomKhojo",
+  title: "Administration | Kamrawala",
   robots: { index: false, follow: false },
 }
 export default async function Page({

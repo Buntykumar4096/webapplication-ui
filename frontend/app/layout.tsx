@@ -9,8 +9,8 @@ export const viewport: Viewport = { themeColor: "#276e58" }
 export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Kamrawala", statusBarStyle: "default" },
   icons: { apple: "/icons/icon-192.png" },
-  title: "RoomKhojo | Find your place",
-  description: "Discover your next monthly rental with RoomKhojo.",
+  title: "Kamrawala | Find your place",
+  description: "Discover your next monthly rental with Kamrawala.",
 }
 export default function RootLayout({
   children,

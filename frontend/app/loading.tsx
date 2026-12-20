@@ -6,7 +6,7 @@ export default function Loading() {
   return (
     <main
       role="status"
-      aria-label="Loading RoomKhojo"
+      aria-label="Loading Kamrawala"
       className="mx-auto grid min-h-screen max-w-6xl content-start gap-8 p-6"
     >
       <Brand />

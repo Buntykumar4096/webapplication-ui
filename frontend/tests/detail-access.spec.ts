@@ -83,11 +83,25 @@ for (const width of [320, 375, 768, 1024])
         .getByRole("link", { name: "List your room" })
         .boundingBox(),
       brand = await header
-        .getByRole("link", { name: "RoomKhojo home" })
+        .getByRole("link", { name: "Kamrawala home" })
         .boundingBox()
     expect(
       Math.abs(a!.y + a!.height / 2 - brand!.y - brand!.height / 2)
     ).toBeLessThan(2)
+    const logo = header.getByRole("img", { name: "Kamrawala", exact: true })
+    await expect(logo).toBeVisible()
+    expect(
+      await logo.evaluate(
+        (image) =>
+          (image as HTMLImageElement).complete &&
+          (image as HTMLImageElement).naturalWidth > 0
+      )
+    ).toBe(true)
+    expect(brand!.width).toBeGreaterThanOrEqual(
+      width < 375 ? 140 : width < 640 ? 180 : 240
+    )
+    expect(brand!.height).toBeGreaterThan(35)
+    await expect(page).toHaveTitle(/Kamrawala/)
     expect(Math.abs(m!.y - n!.y)).toBeLessThan(2)
     expect(
       Math.abs(list!.y + list!.height / 2 - m!.y - m!.height / 2)
@@ -107,6 +121,19 @@ for (const width of [320, 375, 768, 1024])
         () => document.documentElement.scrollWidth <= innerWidth
       )
     ).toBe(true)
+    await header
+      .getByRole("button", { name: "Night theme", exact: true })
+      .click()
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark")
+    expect(
+      await header
+        .getByRole("link", { name: "Kamrawala home", exact: true })
+        .evaluate((e) => getComputedStyle(e).backgroundColor)
+    ).toBe("rgb(255, 255, 255)")
+    await page.screenshot({
+      path: testInfo.outputPath("kamrawala-dark-header.png"),
+      fullPage: false,
+    })
   })
 test("cards remain public, details require login and return to the QR room", async ({
   page,

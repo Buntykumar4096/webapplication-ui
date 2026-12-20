@@ -314,7 +314,7 @@ export default function AccountForm() {
             <p>
               {register
                 ? t("Already have an account?")
-                : t("New to RoomKhojo?")}
+                : t("New to Kamrawala?")}
             </p>
             <Button
               variant="link"

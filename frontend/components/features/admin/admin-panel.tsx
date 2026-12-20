@@ -2,11 +2,11 @@
 import { useEffect, useState, useCallback, type FormEvent } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { Brand } from "@/components/shell/brand"
 import { useRouter } from "next/navigation"
 import {
   Menu,
   X,
-  ShieldCheck,
   LogOut,
   Search,
   ChevronLeft,
@@ -311,10 +311,7 @@ export function AdminPanel({ module }: { module: string }) {
     <div className="admin-shell">
       <aside className={open ? "admin-sidebar is-open" : "admin-sidebar"}>
         <div className="admin-brand">
-          <ShieldCheck />
-          <strong>
-            roomkhojo<span>.</span>
-          </strong>
+          <Brand className="max-w-[180px]" />
           <Button
             className="admin-mobile-close"
             onClick={() => setOpen(false)}
@@ -389,7 +386,7 @@ export function AdminPanel({ module }: { module: string }) {
         <main className="admin-content">
           <div className="admin-page-heading">
             <div>
-              <p className="admin-eyebrow">ROOMKHOJO</p>
+              <p className="admin-eyebrow">KAMRAWALA</p>
               <h1>{current.label}</h1>
             </div>
             <span className="admin-role">{label(me.role)}</span>

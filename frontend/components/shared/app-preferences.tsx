@@ -117,7 +117,7 @@ export function PreferenceControls({ compact = false }: { compact?: boolean }) {
         className={
           "rounded-xl border border-input bg-card text-foreground " +
           (compact
-            ? "h-9 w-[70px] px-1 text-xs sm:h-11 sm:w-24 sm:px-3 sm:text-sm"
+            ? "h-9 w-16 px-1 text-xs min-[375px]:w-[70px] sm:h-11 sm:w-24 sm:px-3 sm:text-sm"
             : "h-10 px-2 text-sm")
         }
         value={language}
