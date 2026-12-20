@@ -325,9 +325,6 @@ export function useListRoom(editId?: number) {
         availability.expectedDate !== originalExpected.current
       )
         issues.availability = "Choose a future expected availability date."
-      if (availability.advanceVisits && !availability.occupantConsent)
-        issues.availability =
-          "Confirm occupant consent before allowing advance visits."
     }
     if (!photos.length) issues.photos = "Add at least one room photo."
     if (!account.loading && !account.user)

@@ -109,110 +109,85 @@ export function ManageAvailability({
             : ""}
         </DialogDescription>
         <AvailabilityFields value={value} onChange={setValue} />
-        {roomAvailability(room).status === "UPCOMING_VACANCY" && (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() =>
-                setValue({
-                  ...value,
-                  status: "AVAILABLE_NOW",
-                  expectedDate: null,
-                  advanceVisits: false,
-                  occupantConsent: false,
-                })
-              }
-            >
-              {t("Confirm available now")}
-            </Button>
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() =>
-                setValue({
-                  ...value,
-                  status: "OCCUPIED",
-                  expectedDate: null,
-                  advanceVisits: false,
-                  occupantConsent: false,
-                })
-              }
-            >
-              {t("Cancel upcoming vacancy")}
-            </Button>
-          </div>
-        )}
         {error && <Alert>{t(error)}</Alert>}
         <Button disabled={busy} onClick={() => void save()}>
           {t(busy ? "Saving…" : "Save availability")}
         </Button>
-        {interest && (
-          <section className="space-y-3 border-t pt-4">
-            <h3 className="font-semibold">
-              {t("Interested seekers & visits")}
-            </h3>
-            <p className="text-sm">
-              {interest.subscriberCount} {t("vacancy alert subscribers")} ·{" "}
-              <Link
-                href={"/messages?room=" + room.id}
-                className="text-primary underline"
-              >
-                {interest.enquiryCount} {t("enquiries")}
-              </Link>
-            </p>
-            {!!interest.subscribers.length && (
-              <ul className="flex flex-wrap gap-2 text-sm">
-                {interest.subscribers.map((s, i) => (
-                  <li key={i} className="rounded-full bg-muted px-2 py-1">
-                    {s.name}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {interest.visits.map((v) => (
-              <div
-                key={v.id}
-                className="space-y-2 rounded-lg border p-3 text-sm"
-              >
-                <p className="font-semibold">{v.name}</p>
-                <p>
-                  {v.requestedFor.replace("T", " ")} IST · {t(v.status)}
-                </p>
-                {["PENDING", "CONFIRMED"].includes(v.status) && (
-                  <div className="flex flex-wrap gap-2">
-                    {v.status === "PENDING" && (
+        {interest &&
+          (interest.subscriberCount > 0 ||
+            interest.enquiryCount > 0 ||
+            interest.visits.length > 0) && (
+            <section className="space-y-3 border-t pt-4">
+              {(interest.subscriberCount > 0 || interest.enquiryCount > 0) && (
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                  {interest.subscriberCount > 0 && (
+                    <span>
+                      {interest.subscriberCount}{" "}
+                      {t("vacancy alert subscribers")}
+                    </span>
+                  )}
+                  {interest.enquiryCount > 0 && (
+                    <Link
+                      href={"/messages?room=" + room.id}
+                      className="text-primary underline"
+                    >
+                      {interest.enquiryCount} {t("enquiries")}
+                    </Link>
+                  )}
+                </div>
+              )}
+              {!!interest.subscribers.length && (
+                <ul className="flex flex-wrap gap-2 text-sm">
+                  {interest.subscribers.map((s, i) => (
+                    <li key={i} className="rounded-full bg-muted px-2 py-1">
+                      {s.name}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {interest.visits.map((v) => (
+                <div
+                  key={v.id}
+                  className="space-y-2 rounded-lg border p-3 text-sm"
+                >
+                  <p className="font-semibold">{v.name}</p>
+                  <p>
+                    {v.requestedFor.replace("T", " ")} IST · {t(v.status)}
+                  </p>
+                  {["PENDING", "CONFIRMED"].includes(v.status) && (
+                    <div className="flex flex-wrap gap-2">
+                      {v.status === "PENDING" && (
+                        <Button
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void visitAction(v.id, "CONFIRMED")}
+                        >
+                          {t("Confirm visit")}
+                        </Button>
+                      )}
                       <Button
                         size="sm"
+                        variant="outline"
                         disabled={busy}
-                        onClick={() => void visitAction(v.id, "CONFIRMED")}
+                        onClick={() =>
+                          void visitAction(
+                            v.id,
+                            v.status === "PENDING" ? "DECLINED" : "CANCELLED"
+                          )
+                        }
                       >
-                        {t("Confirm visit")}
+                        {t(
+                          v.status === "PENDING"
+                            ? "Decline visit"
+                            : "Cancel visit"
+                        )}
                       </Button>
-                    )}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() =>
-                        void visitAction(
-                          v.id,
-                          v.status === "PENDING" ? "DECLINED" : "CANCELLED"
-                        )
-                      }
-                    >
-                      {t(
-                        v.status === "PENDING"
-                          ? "Decline visit"
-                          : "Cancel visit"
-                      )}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </section>
-        )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </section>
+          )}
       </DialogContent>
     </Dialog>
   )

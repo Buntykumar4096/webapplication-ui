@@ -175,7 +175,7 @@ test("mobile search keeps location and budget with availability/date filters and
     fullPage: true,
   })
 })
-test("owner edit validates future dates and occupant consent before saving all availability details", async ({
+test("owner edit validates future dates and saves visits without a separate consent checkbox", async ({
   page,
 }) => {
   const state = await fixture(page, true)
@@ -192,21 +192,17 @@ test("owner edit validates future dates and occupant consent before saving all a
   ).toContainText("future expected availability date")
   expect(state.multipart).toBe("")
   await page.getByLabel("Expected availability date").fill(future(20))
-  await page
-    .getByRole("checkbox", {
-      name: "The current occupant has consented",
-      exact: false,
-    })
-    .uncheck()
-  await page.getByRole("button", { name: "Save changes", exact: true }).click()
   await expect(
-    page.getByRole("alert").filter({ hasText: "occupant consent" })
-  ).toContainText("occupant consent")
-  await page
-    .getByRole("checkbox", {
+    page.getByRole("checkbox", {
       name: "The current occupant has consented",
       exact: false,
     })
+  ).toHaveCount(0)
+  await page
+    .getByRole("checkbox", { name: "Allow advance room visits", exact: true })
+    .uncheck()
+  await page
+    .getByRole("checkbox", { name: "Allow advance room visits", exact: true })
     .check()
   await page.getByRole("button", { name: "Save changes", exact: true }).click()
   await expect(
@@ -271,9 +267,20 @@ test("owner manages the same listing and sees interest/enquiry counts", async ({
   await expect(
     dialog.getByRole("link", { name: "2 enquiries", exact: true })
   ).toBeVisible()
+  await expect(
+    dialog.getByText("Interested seekers & visits", { exact: true })
+  ).toHaveCount(0)
+  await expect(
+    dialog.getByRole("button", { name: "Confirm available now", exact: true })
+  ).toHaveCount(0)
+  await expect(
+    dialog.getByRole("button", { name: "Cancel upcoming vacancy", exact: true })
+  ).toHaveCount(0)
   await dialog
-    .getByRole("button", { name: "Confirm available now", exact: true })
+    .getByRole("combobox", { name: "Room availability", exact: true })
     .click()
+  await page.getByRole("option", { name: "Available Now", exact: true }).click()
+  await expect(dialog.getByLabel("Expected availability date")).toHaveCount(0)
   await dialog
     .getByRole("button", { name: "Save availability", exact: true })
     .click()
@@ -304,4 +311,45 @@ test("overdue expected dates show confirmation pending instead of confirmed avai
   await expect(
     page.getByText("0 days remaining (expected)", { exact: true })
   ).toHaveCount(0)
+})
+
+test("owners have no duplicate availability button next to messages and no empty interest panel", async ({
+  page,
+}) => {
+  await fixture(page, true)
+  await page.route("**/api/v1/owner/properties/95/interest", (r) =>
+    r.fulfill({
+      json: {
+        subscribers: [],
+        subscriberCount: 0,
+        enquiryCount: 0,
+        visits: [],
+      },
+    })
+  )
+  await page.goto("/rooms/95")
+  await expect(
+    page.getByRole("heading", { name: "Upcoming room", exact: true })
+  ).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: "Manage availability", exact: true })
+  ).toHaveCount(0)
+  await page.goto("/profile")
+  await page
+    .getByRole("button", { name: "Room actions: Upcoming room", exact: true })
+    .click()
+  await page
+    .getByRole("menuitem", { name: "Manage availability", exact: true })
+    .click()
+  const dialog = page.getByRole("dialog")
+  await expect(
+    dialog.getByRole("button", { name: "Save availability", exact: true })
+  ).toBeVisible()
+  await expect(
+    dialog.getByText("Interested seekers & visits", { exact: true })
+  ).toHaveCount(0)
+  await expect(
+    dialog.getByText("0 vacancy alert subscribers", { exact: false })
+  ).toHaveCount(0)
+  await expect(dialog.getByText("0 enquiries", { exact: true })).toHaveCount(0)
 })

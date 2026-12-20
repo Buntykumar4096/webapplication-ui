@@ -1,7 +1,6 @@
 "use client"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import Link from "next/link"
 import { Bell, BellOff, CalendarClock } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -110,12 +109,7 @@ export function VacancyActions({ room }: { room: Room }) {
       setBusy(false)
     }
   }
-  if (state?.owner)
-    return (
-      <Button asChild variant="outline">
-        <Link href="/profile">{t("Manage availability")}</Link>
-      </Button>
-    )
+  if (state?.owner) return null
   return (
     <section
       id="vacancy-alerts"

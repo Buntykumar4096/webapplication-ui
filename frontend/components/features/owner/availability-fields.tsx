@@ -35,7 +35,17 @@ export function AvailabilityFields({
           value={value.status}
           invalid={!!error}
           onValueChange={(status) =>
-            update({ status: status as AvailabilityStatus })
+            update(
+              status === "UPCOMING_VACANCY"
+                ? { status: status as AvailabilityStatus }
+                : {
+                    status: status as AvailabilityStatus,
+                    expectedDate: null,
+                    advanceEnquiries: true,
+                    advanceVisits: false,
+                    occupantConsent: false,
+                  }
+            )
           }
           options={[
             { value: "AVAILABLE_NOW", label: "Available Now" },
@@ -74,25 +84,12 @@ export function AvailabilityFields({
               onCheckedChange={(checked) =>
                 update({
                   advanceVisits: checked === true,
-                  occupantConsent: false,
+                  occupantConsent: checked === true,
                 })
               }
             />
             {t("Allow advance room visits")}
           </Label>
-          {value.advanceVisits && (
-            <Label className="flex items-start gap-3 text-sm">
-              <Checkbox
-                checked={value.occupantConsent}
-                onCheckedChange={(checked) =>
-                  update({ occupantConsent: checked === true })
-                }
-              />
-              {t(
-                "The current occupant has consented to advance visits. I will coordinate each visit privately."
-              )}
-            </Label>
-          )}
           <Field
             id="availability-remarks"
             label={t("Additional availability remarks (optional)")}
