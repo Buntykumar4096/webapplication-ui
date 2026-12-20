@@ -6,7 +6,7 @@ import { useLoadingProgress } from "@/components/shared/loading-progress"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { LogOut, Plus, UserRound } from "lucide-react"
+import { LogOut, Plus, UserRound, MessageSquare } from "lucide-react"
 import { WorkspaceHeader } from "@/components/shell/workspace-header"
 import { PageHeader } from "@/components/shell/page-header"
 import { EmptyState } from "@/components/shared/empty-state"
@@ -25,6 +25,7 @@ import {
 import { logout } from "@/lib/auth/auth-api"
 import { GeneratePosterButton } from "@/components/features/posters/generate-poster"
 import { AccountSecurity } from "@/components/features/auth/account-security"
+import { OwnerRoomActions } from "@/components/features/owner/owner-room-actions"
 import type { Room } from "@/types"
 
 export default function OwnerProfile() {
@@ -44,12 +45,11 @@ export default function OwnerProfile() {
     account.loading || (!!account.user && loading) || loggingOut,
     "Loading your rooms…"
   )
-  async function changeAvailability(room: Room) {
+  async function changeAvailability(room: Room, available: boolean) {
     setBusyId(room.id)
     setError("")
     setNotice("")
     try {
-      const available = room.status === "BOOKED"
       await setRoomAvailable(room.id, available)
       setRooms((previous) =>
         previous.map((value) =>
@@ -215,53 +215,38 @@ export default function OwnerProfile() {
                           room={room}
                           owner
                           actions={
-                            <Button
-                              asChild
-                              variant="outline"
-                              className="w-full"
+                            <div
+                              className="flex items-center justify-end gap-2"
+                              aria-label={t("Listing controls")}
                             >
-                              <Link href={"/messages?room=" + room.id}>
-                                {t("Messages")}
-                              </Link>
-                            </Button>
+                              <Button
+                                asChild
+                                variant="outline"
+                                size="icon"
+                                title={t("Messages")}
+                              >
+                                <Link
+                                  href={"/messages?room=" + room.id}
+                                  aria-label={t("Messages")}
+                                >
+                                  <MessageSquare
+                                    className="size-5"
+                                    aria-hidden="true"
+                                  />
+                                </Link>
+                              </Button>
+                              <GeneratePosterButton roomId={room.id} iconOnly />
+                              <OwnerRoomActions
+                                room={room}
+                                busy={busyId !== null}
+                                onAvailability={(available) =>
+                                  void changeAvailability(room, available)
+                                }
+                                onDelete={() => setPendingDelete(room)}
+                              />
+                            </div>
                           }
                         />
-                        <div className="mt-3 grid gap-2 rounded-lg border border-border bg-card p-3">
-                          <Button asChild variant="outline">
-                            <Link href={`/edit-room/${room.id}`}>
-                              {t("Edit room")}
-                            </Link>
-                          </Button>
-                          <GeneratePosterButton roomId={room.id} />
-                          <p className="text-sm font-semibold text-primary">
-                            {t(
-                              room.status === "BOOKED"
-                                ? "Booked / Unavailable"
-                                : "Available"
-                            )}
-                          </p>
-                          <Button
-                            variant="outline"
-                            disabled={busyId !== null}
-                            onClick={() => void changeAvailability(room)}
-                          >
-                            {t(
-                              busyId === room.id
-                                ? "Please wait…"
-                                : room.status === "BOOKED"
-                                  ? "Available again"
-                                  : "Mark booked / unavailable"
-                            )}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            className="text-destructive"
-                            disabled={busyId !== null}
-                            onClick={() => setPendingDelete(room)}
-                          >
-                            {t("Delete room")}
-                          </Button>
-                        </div>
                       </div>
                     ))}
                   </div>

@@ -96,6 +96,10 @@ async function mockApi(page: Page, signedIn = true) {
           roles: ["TENANT"],
         },
       })
+    if (path.endsWith("/poster"))
+      return route.fulfill({
+        json: { ...room, status: "PUBLISHED", moderationStatus: "APPROVED" },
+      })
     if (path === "/api/v1/properties/51") return route.fulfill({ json: room })
     if (path.endsWith("/photos"))
       return route.fulfill({
@@ -113,7 +117,10 @@ test("owner edit loads existing details and saves retained photos", async ({
 }) => {
   await mockApi(page)
   await page.goto("/profile")
-  await page.getByRole("link", { name: "Edit room", exact: true }).click()
+  await page
+    .getByRole("button", { name: "Room actions: Gallery room", exact: true })
+    .click()
+  await page.getByRole("menuitem", { name: "Edit room", exact: true }).click()
   await expect(page.getByLabel("Room title", { exact: false })).toHaveValue(
     "Gallery room"
   )
@@ -253,13 +260,24 @@ test("owner can book, restore and confirm listing deletion", async ({
 }) => {
   await mockApi(page)
   await page.goto("/profile")
-  await page.getByRole("button", { name: "Mark booked / unavailable" }).click()
+  await page
+    .getByRole("button", { name: "Room actions: Gallery room", exact: true })
+    .click()
+  await page.getByRole("menuitem", { name: "Mark booked", exact: true }).click()
   await expect(
     page.getByText("Room marked booked. It is hidden from search.")
   ).toBeVisible()
-  await page.getByRole("button", { name: "Available again" }).click()
+  await page
+    .getByRole("button", { name: "Room actions: Gallery room", exact: true })
+    .click()
+  await page
+    .getByRole("menuitem", { name: "Available again", exact: true })
+    .click()
   await expect(page.getByText("Room is available again.")).toBeVisible()
-  await page.getByRole("button", { name: "Delete room", exact: true }).click()
+  await page
+    .getByRole("button", { name: "Room actions: Gallery room", exact: true })
+    .click()
+  await page.getByRole("menuitem", { name: "Delete room", exact: true }).click()
   const dialog = page.getByRole("dialog")
   await expect(
     dialog.getByRole("heading", { name: "Delete room?" })
@@ -268,7 +286,10 @@ test("owner can book, restore and confirm listing deletion", async ({
   await expect(
     page.getByRole("link", { name: "View Gallery room", exact: true })
   ).toBeVisible()
-  await page.getByRole("button", { name: "Delete room", exact: true }).click()
+  await page
+    .getByRole("button", { name: "Room actions: Gallery room", exact: true })
+    .click()
+  await page.getByRole("menuitem", { name: "Delete room", exact: true }).click()
   const deleted = page.waitForRequest(
     (request) =>
       request.method() === "DELETE" &&
@@ -786,3 +807,77 @@ test("choosing GPS only fills a private pin until the owner opts in", async ({
   await expect(share).not.toBeChecked()
   await expect(share).toBeDisabled()
 })
+
+for (const width of [320, 768])
+  test(
+    "owner icon row and photo availability fit " + width + "px",
+    async ({ page }, testInfo) => {
+      await mockApi(page)
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto("/profile")
+      const card = page.getByRole("article", {
+        name: "Gallery room",
+        exact: true,
+      })
+      const message = card.getByRole("link", { name: "Messages", exact: true }),
+        qr = card.getByRole("button", {
+          name: "Generate To-Let Poster",
+          exact: true,
+        }),
+        actions = card.getByRole("button", {
+          name: "Room actions: Gallery room",
+          exact: true,
+        })
+      await expect(card.getByTestId("owner-availability")).toHaveText(
+        "Available"
+      )
+      await expect(message).toHaveText("")
+      await expect(qr).toHaveText("")
+      const boxes = await Promise.all(
+        [message, qr, actions].map((c) => c.boundingBox())
+      )
+      expect(boxes.every((b) => b && Math.abs(b.y - boxes[0]!.y) < 2)).toBe(
+        true
+      )
+      await actions.click()
+      await expect(page.getByRole("menuitem")).toHaveCount(3)
+      await expect(
+        page.getByRole("menuitem", { name: "Edit room", exact: true })
+      ).toBeFocused()
+      await page.keyboard.press("ArrowDown")
+      await expect(
+        page.getByRole("menuitem", { name: "Mark booked", exact: true })
+      ).toBeFocused()
+      await page.screenshot({
+        path: testInfo.outputPath("owner-action-menu.png"),
+        fullPage: true,
+      })
+      await page.keyboard.press("Escape")
+      await expect(actions).toBeFocused()
+      await expect(page.getByRole("menu")).toHaveCount(0)
+      await actions.click()
+      await page
+        .getByRole("menuitem", { name: "Mark booked", exact: true })
+        .click()
+      await expect(card.getByTestId("owner-availability")).toHaveText("Booked")
+      await expect(
+        page.getByText("Room marked booked. It is hidden from search.", {
+          exact: true,
+        })
+      ).toBeVisible()
+      await actions.click()
+      await page
+        .getByRole("menuitem", { name: "Available again", exact: true })
+        .click()
+      await expect(card.getByTestId("owner-availability")).toHaveText(
+        "Available"
+      )
+      await qr.click()
+      await expect(page.getByRole("dialog")).toBeVisible()
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth
+        )
+      ).toBe(true)
+    }
+  )

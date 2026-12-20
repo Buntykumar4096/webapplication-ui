@@ -28,12 +28,12 @@ export function RoomCard({
     <Card
       role="article"
       aria-label={room.title}
-      className="relative overflow-hidden"
+      className={"relative " + (owner ? "overflow-visible" : "overflow-hidden")}
     >
       <Link
         href={href}
         aria-label={"View " + room.title}
-        className="block focus-visible:outline-2 focus-visible:outline-ring"
+        className="block overflow-hidden rounded-t-xl focus-visible:outline-2 focus-visible:outline-ring"
       >
         <RoomImage
           src={room.imageUrl}
@@ -41,6 +41,19 @@ export function RoomCard({
           className="h-56 w-full"
         />
       </Link>
+      {owner && (
+        <span
+          data-testid="owner-availability"
+          className={
+            "pointer-events-none absolute top-3 left-3 rounded-full border px-3 py-1.5 text-xs font-bold shadow-sm " +
+            (room.status === "BOOKED"
+              ? "border-amber-200 bg-amber-50 text-amber-900"
+              : "border-emerald-200 bg-emerald-50 text-emerald-900")
+          }
+        >
+          {t(room.status === "BOOKED" ? "Booked" : "Available")}
+        </span>
+      )}
       {onSave && (
         <Button
           variant="outline"
