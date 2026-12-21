@@ -11,10 +11,12 @@ export function ChatOwner({
   available = true,
   intent,
   iconOnly = false,
+  desktopIconOnly = false,
 }: {
   roomId: number
   loggedIn: boolean
   available?: boolean
+  desktopIconOnly?: boolean
   iconOnly?: boolean
   intent?: string | null
 }) {
@@ -63,7 +65,12 @@ export function ChatOwner({
   return (
     <div className="grid gap-2">
       <Button
-        className={iconOnly ? "size-11 p-0" : "h-11 min-w-0 gap-2 px-3 text-sm"}
+        className={
+          iconOnly
+            ? "size-11 p-0"
+            : "h-11 min-w-0 gap-2 px-3 text-sm" +
+              (desktopIconOnly ? " sm:size-11 sm:p-0" : "")
+        }
         variant="outline"
         disabled={busy || !available}
         aria-label={t("Message owner")}
@@ -71,7 +78,11 @@ export function ChatOwner({
         onClick={() => void start()}
       >
         <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
-        {!iconOnly && t("Message")}
+        {!iconOnly && (
+          <span className={desktopIconOnly ? "sm:hidden" : undefined}>
+            {t("Message")}
+          </span>
+        )}
       </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">

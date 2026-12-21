@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils"
 import Image from "next/image"
 import Link from "next/link"
 export function Brand({
@@ -11,12 +12,12 @@ export function Brand({
     <Link
       href="/"
       aria-label="Kamrawala home"
-      className={
+      className={cn(
         "brand-logo relative inline-block shrink-0 overflow-hidden rounded-md bg-white align-middle focus-visible:outline-2 focus-visible:outline-ring " +
-        (compact ? "w-[140px] min-[375px]:w-[180px] sm:w-60" : "w-60") +
-        " " +
+          (compact ? "w-[140px] min-[375px]:w-[180px] sm:w-60" : "w-60") +
+          " ",
         className
-      }
+      )}
       style={{ aspectRatio: "1691 / 446" }}
     >
       <Image

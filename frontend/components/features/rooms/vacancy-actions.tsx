@@ -22,10 +22,12 @@ export function VacancySubscribeButton({
   room,
   loggedIn,
   compact = false,
+  desktop = false,
 }: {
   room: Room
   loggedIn: boolean
   compact?: boolean
+  desktop?: boolean
 }) {
   const t = useT(),
     router = useRouter(),
@@ -35,7 +37,12 @@ export function VacancySubscribeButton({
   return (
     <div>
       <Button
-        className="h-11 w-full min-w-0 px-2 text-sm"
+        className={
+          "h-11 w-full min-w-0 px-2 text-sm" +
+          (desktop
+            ? " sm:bg-primary sm:text-primary-foreground sm:hover:bg-primary/90"
+            : "")
+        }
         aria-label={t(
           subscribed ? "Unsubscribe from vacancy alerts" : "Notify Me"
         )}

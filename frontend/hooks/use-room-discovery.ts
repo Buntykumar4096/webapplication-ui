@@ -168,6 +168,29 @@ export function useRoomDiscovery() {
     setRadius("all")
     void load(defaultSearch)
   }
+  function explore() {
+    setShowSaved(false)
+    if (form.location.trim() || coordinates)
+      void load(
+        coordinates
+          ? {
+              ...form,
+              location:
+                form.location.trim() ||
+                (radius === "all" ? nearbyTerms.current : ""),
+            }
+          : form,
+        coordinates,
+        radius
+      )
+    else {
+      requestRef.current?.abort()
+      setRooms([])
+      setLoading(false)
+      setHasLocation(false)
+      setError("")
+    }
+  }
   function favourites() {
     if (!account.user) {
       router.push("/account")
@@ -342,6 +365,7 @@ export function useRoomDiscovery() {
     search,
     reset,
     favourites,
+    explore,
     nearbySearch,
     changeRadius,
     removeFilter,

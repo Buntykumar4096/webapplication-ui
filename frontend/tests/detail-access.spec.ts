@@ -74,7 +74,7 @@ for (const width of [320, 375, 768, 1024, 1440])
     await expect(page).toHaveTitle(/Kamrawala/)
     const bb = await brand.boundingBox()
     expect(bb!.width).toBeGreaterThanOrEqual(
-      width < 375 ? 140 : width < 640 ? 180 : 240
+      width < 375 ? 140 : width < 640 ? 180 : 160
     )
     expect(bb!.height).toBeGreaterThan(35)
     const messages = header.getByRole("link", {
@@ -110,8 +110,7 @@ for (const width of [320, 375, 768, 1024, 1440])
       ).toBeVisible()
     } else {
       const avatar = header.getByRole("button", { name: "My profile: Bunty" }),
-        nav = header.getByRole("navigation", { name: "Main navigation" }),
-        list = nav.getByRole("link", { name: "List your room" })
+        list = header.getByRole("link", { name: "List your room" })
       await expect(avatar).toBeVisible()
       await expect(
         page.getByRole("navigation", { name: "Mobile navigation" })
