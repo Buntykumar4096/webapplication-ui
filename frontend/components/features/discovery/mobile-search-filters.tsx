@@ -38,11 +38,11 @@ export function MobileSearchFilters({
     setForm({ ...form, [key]: value })
   }
   function choices(
-    key: "availability" | "tenant",
+    key: "availability" | "tenant" | "type",
     options: { value: string; label: string }[]
   ) {
     return (
-      <div className="space-y-1">
+      <div className="space-y-0">
         {options.map(({ value, label }) => (
           <Label
             key={value}
@@ -95,7 +95,7 @@ export function MobileSearchFilters({
           <X className="size-4" />
         </Button>
       </div>
-      <div className="grid min-h-56 grid-cols-[35%_1fr]">
+      <div className="grid h-56 grid-cols-[35%_1fr] overflow-hidden">
         <div
           role="tablist"
           aria-label={t("Room filters")}
@@ -146,14 +146,13 @@ export function MobileSearchFilters({
           ))}
         </div>
         <div
+          key={tab}
           role="tabpanel"
+          tabIndex={0}
           id={"filter-content-" + tab}
           aria-labelledby={"filter-tab-" + tab}
-          className="min-w-0 p-3"
+          className="h-full min-h-0 min-w-0 overflow-y-auto overscroll-contain p-3"
         >
-          <h4 className="mb-2 text-sm font-bold">
-            {t(tabs.find((v) => v.key === tab)!.label)}
-          </h4>
           {tab === "budget" && (
             <Field id="mobile-search-budget" label={t("Monthly budget")}>
               <Input
@@ -181,19 +180,11 @@ export function MobileSearchFilters({
               </div>
             </Field>
           )}
-          {tab === "type" && (
-            <Field id="mobile-search-type" label={t("Room type")}>
-              <SelectField
-                id="mobile-search-type"
-                value={form.type || "all"}
-                onValueChange={(v) => change("type", v === "all" ? "" : v)}
-                options={[
-                  { value: "all", label: t("Any room type") },
-                  ...roomTypes.map((value) => ({ value, label: value })),
-                ]}
-              />
-            </Field>
-          )}
+          {tab === "type" &&
+            choices("type", [
+              ...roomTypes.map((value) => ({ value, label: value })),
+              { value: "", label: "Any room type" },
+            ])}
           {tab === "availability" && (
             <>
               {choices("availability", [

@@ -28,8 +28,24 @@ test("mobile filters preserve selections, send real search parameters and reset 
   const panel = page.getByRole("region", { name: "Filter rooms", exact: true })
   await panel.getByLabel("Monthly budget", { exact: true }).fill("8000")
   await panel.getByRole("tab", { name: "Room type", exact: true }).tap()
-  await panel.getByRole("combobox", { name: "Room type", exact: true }).tap()
-  await page.getByRole("option", { name: "1 RK", exact: true }).tap()
+  const content = panel.getByRole("tabpanel", {
+    name: "Room type",
+    exact: true,
+  })
+  await expect(content.getByRole("heading")).toHaveCount(0)
+  expect(
+    await content.evaluate((el) => el.scrollHeight > el.clientHeight)
+  ).toBe(true)
+  await content.getByRole("radio", { name: "1 RK", exact: true }).check()
+  await content
+    .getByRole("radio", { name: "Other", exact: true })
+    .scrollIntoViewIfNeeded()
+  await expect(
+    content.getByRole("radio", { name: "Other", exact: true })
+  ).toBeVisible()
+  await page.screenshot({
+    path: info.outputPath("filter-room-types-mobile.png"),
+  })
   await panel.getByRole("tab", { name: "Availability", exact: true }).tap()
   await panel.getByRole("radio", { name: "Upcoming", exact: true }).check()
   const date = new Date()
@@ -37,6 +53,7 @@ test("mobile filters preserve selections, send real search parameters and reset 
   const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
   await panel.getByLabel("Preferred move-in date").fill(value)
   await panel.getByRole("tab", { name: "Tenants", exact: true }).tap()
+  await expect(panel.getByRole("tabpanel").getByRole("heading")).toHaveCount(0)
   await panel.getByRole("radio", { name: "Girls", exact: true }).check()
   await page.screenshot({ path: info.outputPath("filter-tenants-mobile.png") })
   await panel.getByRole("button", { name: "Close filters", exact: true }).tap()
