@@ -28,7 +28,7 @@ test("selected filter chips appear immediately and each cross updates results wi
   await panel.getByLabel("Monthly budget", { exact: true }).fill("8000")
   await expect(
     chips.getByRole("button", { name: /Remove filter: Budget/ })
-  ).toContainText("8,000")
+  ).toContainText("8k")
   await panel.getByRole("tab", { name: "Room type", exact: true }).tap()
   await panel.getByRole("radio", { name: "1 RK", exact: true }).check()
   await panel.getByRole("tab", { name: "Availability", exact: true }).tap()
@@ -40,6 +40,14 @@ test("selected filter chips appear immediately and each cross updates results wi
   await panel.getByRole("tab", { name: "Tenants", exact: true }).tap()
   await panel.getByRole("radio", { name: "Girls", exact: true }).check()
   await expect(chips.getByRole("button")).toHaveCount(5)
+  const chipPositions = await chips
+    .getByRole("button")
+    .evaluateAll((elements) =>
+      elements.map((el) => el.getBoundingClientRect().top)
+    )
+  expect(Math.max(...chipPositions) - Math.min(...chipPositions)).toBeLessThan(
+    2
+  )
   expect(requests).toHaveLength(0)
   await panel.getByRole("button", { name: "Close filters", exact: true }).tap()
   await chips.scrollIntoViewIfNeeded()
