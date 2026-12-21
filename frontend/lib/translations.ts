@@ -1,4 +1,10 @@
 export const hindi: Record<string, string> = {
+  Settings: "सेटिंग्स",
+  "Language & theme": "भाषा और थीम",
+  "Connect with tenants easily.": "आसानी से किरायेदारों से जुड़ें।",
+  "Near me": "मेरे पास",
+  "Locating…": "खोज रहे हैं…",
+  Filters: "फ़िल्टर",
   "Checking your session…":
     "\u0906\u092a\u0915\u093e \u0932\u0949\u0917\u0907\u0928 \u091c\u093e\u0902\u091a \u0930\u0939\u0947 \u0939\u0948\u0902…",
   "Room availability": "कमरे की उपलब्धता",

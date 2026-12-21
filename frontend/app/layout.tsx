@@ -1,3 +1,4 @@
+import { MobileNavigation } from "@/components/shell/mobile-navigation"
 import { NavigationTracker } from "@/components/shell/back-navigation"
 import { LoadingProgress } from "@/components/shared/loading-progress"
 import { CommunicationProvider } from "@/components/shared/communication-provider"
@@ -25,6 +26,7 @@ export default function RootLayout({
           <CommunicationProvider>
             {children}
             <PwaControls />
+            <MobileNavigation />
           </CommunicationProvider>
         </AppPreferences>
       </body>

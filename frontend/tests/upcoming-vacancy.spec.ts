@@ -137,6 +137,7 @@ test("mobile search keeps location and budget with availability/date filters and
   await page.goto("/")
   await page.getByLabel("City or locality").fill("Patna")
   await page.getByLabel("Monthly budget").fill("4000")
+  await page.getByRole("button", { name: "Filters", exact: true }).click()
   await page.getByLabel("Availability", { exact: true }).click()
   await page
     .getByRole("option", { name: "Available Within 7 Days", exact: true })

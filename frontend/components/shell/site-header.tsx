@@ -1,4 +1,5 @@
 "use client"
+import { MobileSettings } from "./mobile-settings"
 import { BackButton } from "./back-navigation"
 import Link from "next/link"
 import { Plus, UserRound } from "lucide-react"
@@ -18,21 +19,25 @@ export function SiteHeader({
   const t = useT()
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card">
-      <div className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6 sm:py-5 lg:grid lg:grid-cols-[auto_1fr_auto] lg:items-center lg:space-y-0 lg:gap-x-6 lg:gap-y-2 lg:py-4">
+      <div className="mx-auto max-w-7xl space-y-0 px-3 py-4 sm:space-y-4 sm:px-6 sm:py-5 lg:grid lg:grid-cols-[auto_1fr_auto] lg:items-center lg:space-y-0 lg:gap-x-6 lg:gap-y-2 lg:py-4">
         <div
           data-testid="header-top-row"
           className="flex items-center justify-between gap-2 lg:contents"
         >
           <Brand compact />
-          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-4 lg:col-start-3 lg:row-start-1 lg:ml-0">
+          <div className="ml-auto hidden shrink-0 items-center gap-1.5 sm:flex sm:gap-4 lg:col-start-3 lg:row-start-1 lg:ml-0">
             <PreferenceControls compact />
             {user && <UserAvatar user={user} compact />}
+          </div>
+          <div className="ml-auto flex items-center gap-1 sm:hidden">
+            {user && <CommunicationLinks />}
+            <MobileSettings />
           </div>
         </div>
         <nav
           aria-label="Main navigation"
           data-testid="header-action-row"
-          className="flex items-center gap-3 rounded-2xl border border-border bg-muted/40 p-2 sm:gap-5 sm:p-3 lg:col-start-2 lg:row-start-1 lg:gap-3 lg:justify-self-end lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0"
+          className="hidden items-center gap-3 rounded-2xl border border-border bg-muted/40 p-2 sm:flex sm:gap-5 sm:p-3 lg:col-start-2 lg:row-start-1 lg:gap-3 lg:justify-self-end lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0"
         >
           <Button
             asChild

@@ -5,13 +5,15 @@ import { useT } from "@/components/shared/app-preferences"
 
 import { useLoadingProgress } from "@/components/shared/loading-progress"
 import Link from "next/link"
+import { useEffect, useRef, useState } from "react"
 import {
   ArrowRight,
   Heart,
-  Home,
+  HousePlus,
+  LocateFixed,
+  SlidersHorizontal,
   MapPin,
   Search,
-  UserRound,
 } from "lucide-react"
 import { PageHeader } from "@/components/shell/page-header"
 import { RoomCard } from "@/components/shared/room-card"
@@ -36,15 +38,27 @@ export default function RoomDiscovery() {
   const t = useT()
 
   const discovery = useRoomDiscovery()
+  const [showFilters, setShowFilters] = useState(false)
+  const filtersOpen =
+    showFilters ||
+    (discovery.form.availability === "DATE" && !discovery.form.moveInDate)
+  const handledSaved = useRef(false)
+  const { favourites, user } = discovery
+  useEffect(() => {
+    const saved = () => favourites()
+    window.addEventListener("kamrawala-show-saved", saved)
+    if (user && window.location.hash === "#saved" && !handledSaved.current) {
+      handledSaved.current = true
+      saved()
+    }
+    return () => window.removeEventListener("kamrawala-show-saved", saved)
+  }, [favourites, user])
   useLoadingProgress(
     discovery.loading || discovery.locating || discovery.addressLoading,
     "Finding rooms…"
   )
   return (
-    <main
-      className="min-h-screen bg-card pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-0"
-      id="top"
-    >
+    <main className="min-h-screen bg-card" id="top">
       <SiteHeader user={discovery.user} />
       {discovery.user && (
         <div
@@ -88,35 +102,78 @@ export default function RoomDiscovery() {
           />
         </div>
       </section>
-      <div className="relative mx-auto mt-4 max-w-7xl px-3 sm:-mt-5 sm:px-6">
-        <Card className="p-5 sm:p-6">
+      <section
+        className="mx-3 mt-3 rounded-2xl bg-muted p-3 sm:hidden"
+        aria-label={t("List your room")}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold">{t("Have a room to rent?")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t("Connect with tenants easily.")}
+            </p>
+          </div>
+          <HousePlus
+            className="size-9 shrink-0 text-primary"
+            aria-hidden="true"
+          />
+        </div>
+        <Button asChild className="mt-3 h-11 w-full rounded-xl">
+          <Link href="/list-room">
+            <span aria-hidden="true">+</span>
+            {t("List your room")}
+          </Link>
+        </Button>
+      </section>
+      <div className="relative mx-auto mt-3 max-w-7xl px-3 sm:-mt-5 sm:px-6">
+        <Card className="rounded-2xl p-3 sm:rounded-xl sm:p-6">
           <form onSubmit={discovery.search}>
-            <div className="mb-5 flex items-center gap-3">
-              <Search className="size-5 text-primary" />
+            <div className="mb-3 flex items-center gap-3 sm:mb-5">
+              <Search className="hidden size-5 text-primary sm:block" />
               <div>
                 <h2 className="text-lg font-bold">
                   {t("Find your next room")}
                 </h2>
               </div>
             </div>
-            <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
-              <Field id="search-location" label={t("City or locality")}>
+            <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
+              <Field
+                id="search-location"
+                label={t("City or locality")}
+                className="col-span-2 sm:col-span-1 [&>label]:sr-only sm:[&>label]:not-sr-only"
+              >
                 <div className="relative">
-                  <MapPin className="absolute top-4 left-3 size-4 text-primary/60" />
+                  <MapPin className="absolute top-5 left-2.5 size-4 text-primary sm:top-4 sm:left-3" />
                   <Input
                     id="search-location"
-                    className="h-12 pl-9 text-base"
+                    className="h-14 rounded-xl pr-28 pl-8 text-sm sm:h-12 sm:rounded-md sm:pr-3 sm:pl-9 sm:text-base sm:placeholder:text-transparent"
+                    placeholder={t("City or locality")}
                     value={discovery.form.location}
                     onChange={(event) =>
                       discovery.changeLocation(event.target.value)
                     }
                   />
+                  <Button
+                    variant="secondary"
+                    aria-label={t("Search near me")}
+                    disabled={discovery.locating}
+                    onClick={() => discovery.nearbySearch()}
+                    className="absolute top-1.5 right-1.5 h-11 gap-1.5 rounded-xl px-2.5 text-xs sm:hidden"
+                  >
+                    <LocateFixed className="size-4" />
+                    {t(discovery.locating ? "Locating…" : "Near me")}
+                  </Button>
                 </div>
               </Field>
-              <Field id="search-budget" label={t("Monthly budget")}>
+              <Field
+                id="search-budget"
+                label={t("Monthly budget")}
+                className="[&>label]:sr-only sm:[&>label]:not-sr-only"
+              >
                 <Input
                   id="search-budget"
-                  className="h-12 text-base"
+                  className="h-12 rounded-xl text-sm sm:rounded-md sm:text-base sm:placeholder:text-transparent"
+                  placeholder={"\u20b9 " + t("Any budget")}
                   type="number"
                   min="1"
                   step="1"
@@ -136,9 +193,17 @@ export default function RoomDiscovery() {
                   <option value="12000" />
                 </datalist>
               </Field>
-              <Field id="search-type" label={t("Room type")}>
+              <Field
+                id="search-type"
+                label={t("Room type")}
+                className="[&>label]:sr-only sm:[&>label]:not-sr-only"
+              >
                 <SelectField
                   id="search-type"
+                  placeholder={
+                    <span className="sm:hidden">{t("Room type")}</span>
+                  }
+                  className="rounded-xl text-sm sm:rounded-md"
                   value={discovery.form.type}
                   onValueChange={(value) =>
                     discovery.setForm({
@@ -152,77 +217,99 @@ export default function RoomDiscovery() {
                   ]}
                 />
               </Field>
-              <Button type="submit" size="lg">
-                <Search className="size-4" />
-                {t("Search rooms")}
-              </Button>
-            </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
-              <Field id="search-availability" label={t("Availability")}>
-                <SelectField
-                  id="search-availability"
-                  value={discovery.form.availability || "ALL"}
-                  onValueChange={(value) =>
-                    discovery.setForm({
-                      ...discovery.form,
-                      availability: value,
-                    })
-                  }
-                  options={availabilityFilters}
-                />
-              </Field>
-              {discovery.form.availability === "DATE" && (
-                <Field
-                  id="move-in-date"
-                  label={t("Preferred move-in date")}
-                  required
+              <div className="col-span-2 grid grid-cols-[auto_1fr] gap-2 sm:contents">
+                <Button
+                  variant="outline"
+                  className="h-12 gap-1.5 rounded-xl px-3 text-sm sm:hidden"
+                  aria-expanded={!!filtersOpen}
+                  aria-controls="search-filters"
+                  onClick={() => setShowFilters((v) => !v)}
                 >
-                  <Input
-                    id="move-in-date"
-                    type="date"
-                    required
-                    value={discovery.form.moveInDate || ""}
-                    onChange={(e) =>
+                  <SlidersHorizontal className="size-4" />
+                  {t("Filters")}
+                </Button>
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="min-w-0 rounded-xl sm:rounded-md"
+                >
+                  <Search className="size-4" />
+                  {t("Search rooms")}
+                </Button>
+              </div>
+            </div>
+            <div
+              id="search-filters"
+              className={filtersOpen ? "block" : "hidden sm:block"}
+            >
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
+                <Field id="search-availability" label={t("Availability")}>
+                  <SelectField
+                    id="search-availability"
+                    value={discovery.form.availability || "ALL"}
+                    onValueChange={(value) =>
                       discovery.setForm({
                         ...discovery.form,
-                        moveInDate: e.target.value,
+                        availability: value,
                       })
                     }
+                    options={availabilityFilters}
                   />
                 </Field>
-              )}
-            </div>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <Button
-                variant="secondary"
-                disabled={discovery.locating}
-                onClick={() => discovery.nearbySearch()}
-              >
-                <MapPin className="size-4" />
-                {discovery.locating
-                  ? t("Getting location…")
-                  : t("Search near me")}
-              </Button>
-              <Field
-                id="search-radius"
-                label={t("Within")}
-                className="flex items-center gap-2"
-              >
-                <SelectField
+                {discovery.form.availability === "DATE" && (
+                  <Field
+                    id="move-in-date"
+                    label={t("Preferred move-in date")}
+                    required
+                  >
+                    <Input
+                      id="move-in-date"
+                      type="date"
+                      required
+                      value={discovery.form.moveInDate || ""}
+                      onChange={(e) =>
+                        discovery.setForm({
+                          ...discovery.form,
+                          moveInDate: e.target.value,
+                        })
+                      }
+                    />
+                  </Field>
+                )}
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <Button
+                  variant="secondary"
+                  className="hidden sm:inline-flex"
+                  disabled={discovery.locating}
+                  onClick={() => discovery.nearbySearch()}
+                >
+                  <MapPin className="size-4" />
+                  {discovery.locating
+                    ? t("Getting location…")
+                    : t("Search near me")}
+                </Button>
+                <Field
                   id="search-radius"
-                  value={discovery.radius}
-                  onValueChange={discovery.changeRadius}
-                  options={radiusOptions}
-                  className="h-10 w-24"
-                />
-              </Field>
+                  label={t("Within")}
+                  className="flex items-center gap-2"
+                >
+                  <SelectField
+                    id="search-radius"
+                    value={discovery.radius}
+                    onValueChange={discovery.changeRadius}
+                    options={radiusOptions}
+                    className="h-10 w-24"
+                  />
+                </Field>
+              </div>
             </div>
           </form>
         </Card>
       </div>
       <section
         id="rooms"
-        className="mx-auto max-w-7xl scroll-mt-6 px-4 py-12 sm:px-6"
+        className="mx-auto max-w-7xl scroll-mt-28 px-4 py-12 sm:scroll-mt-6 sm:px-6"
       >
         <PageHeader
           title={
@@ -334,40 +421,6 @@ export default function RoomDiscovery() {
           </Link>
         </Button>
       </section>
-      <nav
-        aria-label="Mobile navigation"
-        className="fixed right-0 bottom-0 left-0 z-40 flex justify-around border-t border-border bg-card pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:hidden"
-      >
-        <Link
-          href="#top"
-          className="grid min-h-11 min-w-14 justify-items-center gap-1 text-xs text-primary"
-        >
-          <Search className="size-5" />
-          {t("Explore")}
-        </Link>
-        <Button
-          variant="ghost"
-          className="grid h-auto min-h-11 min-w-14 gap-1 p-0 text-xs text-primary"
-          onClick={discovery.favourites}
-        >
-          <Heart className="size-5" />
-          {t("Saved")}
-        </Button>
-        <Link
-          href="/list-room"
-          className="grid min-h-11 min-w-14 justify-items-center gap-1 text-xs text-primary"
-        >
-          <Home className="size-5" />
-          {t("List room")}
-        </Link>
-        <Link
-          href={discovery.user ? "/profile" : "/account"}
-          className="grid min-h-11 min-w-14 justify-items-center gap-1 text-xs text-primary"
-        >
-          <UserRound className="size-5" />
-          {discovery.user ? t("Profile") : t("Log in")}
-        </Link>
-      </nav>
     </main>
   )
 }

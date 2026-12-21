@@ -11,9 +11,11 @@ import { logout } from "@/lib/auth/auth-api"
 export function UserAvatar({
   user,
   compact = false,
+  navigation = false,
 }: {
   user: User
   compact?: boolean
+  navigation?: boolean
 }) {
   const t = useT(),
     { notify } = usePreferences(),
@@ -85,7 +87,9 @@ export function UserAvatar({
     >
       <Button
         ref={trigger}
-        aria-label={t("My profile") + ": " + user.name}
+        aria-label={
+          navigation ? t("Profile") : t("My profile") + ": " + user.name
+        }
         title={user.name}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -98,20 +102,32 @@ export function UserAvatar({
           }
         }}
         className={
-          "grid shrink-0 place-items-center rounded-full bg-primary p-0 text-lg font-bold text-primary-foreground " +
-          (compact
-            ? "size-9 sm:size-11 lg:size-12 lg:text-xl"
-            : "size-11 border-4 border-muted")
+          navigation
+            ? "grid h-auto min-h-12 min-w-14 gap-1 rounded-xl bg-transparent p-1 text-xs font-semibold text-primary hover:bg-muted"
+            : "grid shrink-0 place-items-center rounded-full bg-primary p-0 text-lg font-bold text-primary-foreground " +
+              (compact
+                ? "size-9 sm:size-11 lg:size-12 lg:text-xl"
+                : "size-11 border-4 border-muted")
         }
       >
-        {Array.from(user.name.trim())[0]?.toLocaleUpperCase() || "U"}
+        {navigation ? (
+          <>
+            <UserRound className="mx-auto size-5" aria-hidden="true" />
+            <span>{t("Profile")}</span>
+          </>
+        ) : (
+          Array.from(user.name.trim())[0]?.toLocaleUpperCase() || "U"
+        )}
       </Button>
       {open && (
         <div
           id={id}
           role="menu"
           aria-label={t("My profile")}
-          className="absolute top-full right-0 z-50 mt-3 w-60 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-card p-2 text-card-foreground shadow-xl"
+          className={
+            "absolute right-0 z-50 w-60 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-card p-2 text-card-foreground shadow-xl " +
+            (navigation ? "bottom-full mb-3" : "top-full mt-3")
+          }
         >
           <div className="mb-2 border-b border-border px-3 py-3">
             <p className="truncate text-lg font-bold">{user.name}</p>

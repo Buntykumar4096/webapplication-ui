@@ -14,6 +14,7 @@ export function SelectField({
   ariaLabel,
   invalid,
   describedBy,
+  placeholder,
 }: {
   id?: string
   value: string
@@ -23,6 +24,7 @@ export function SelectField({
   ariaLabel?: string
   invalid?: boolean
   describedBy?: string
+  placeholder?: React.ReactNode
 }) {
   const t = useT()
   return (
@@ -37,7 +39,7 @@ export function SelectField({
           className
         )}
       >
-        <SelectPrimitive.Value />
+        <SelectPrimitive.Value placeholder={placeholder} />
         <SelectPrimitive.Icon>
           <ChevronDown className="size-4" />
         </SelectPrimitive.Icon>

@@ -49,7 +49,20 @@ export function useRoomDiscovery() {
   }, [])
 
   useEffect(() => {
-    if (!account.user) return
+    if (!account.user) {
+      let active = true
+      queueMicrotask(() => {
+        if (active) {
+          requestRef.current?.abort()
+          setSavedState([])
+          setShowSaved(false)
+          setRooms([])
+        }
+      })
+      return () => {
+        active = false
+      }
+    }
     let active = true
     savedIds()
       .then((ids) => {

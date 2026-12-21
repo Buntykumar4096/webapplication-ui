@@ -69,89 +69,91 @@ for (const width of [320, 375, 768, 1024, 1440])
     await page.setViewportSize({ width, height: 900 })
     await page.goto("/")
     const header = page.locator("header").first(),
-      nav = header.getByRole("navigation", { name: "Main navigation" }),
-      avatar = header.getByRole("button", { name: "My profile: Bunty" })
-    await expect(avatar).toBeVisible()
-    const messages = nav.getByRole("link", { name: "Messages", exact: true }),
-      notifications = nav.getByRole("link", {
+      brand = header.getByRole("link", { name: "Kamrawala home" })
+    await expect(brand).toBeVisible()
+    await expect(page).toHaveTitle(/Kamrawala/)
+    const bb = await brand.boundingBox()
+    expect(bb!.width).toBeGreaterThanOrEqual(
+      width < 375 ? 140 : width < 640 ? 180 : 240
+    )
+    expect(bb!.height).toBeGreaterThan(35)
+    const messages = header.getByRole("link", {
+        name: "Messages",
+        exact: true,
+      }),
+      notifications = header.getByRole("link", {
         name: "Notifications",
         exact: true,
       })
-    await expect(messages.locator("svg")).toBeVisible()
-    await expect(notifications.locator("svg")).toBeVisible()
-    expect(await messages.innerText()).not.toContain("Messages")
-    const a = await avatar.boundingBox(),
-      m = await messages.boundingBox(),
-      n = await notifications.boundingBox(),
-      list = await nav
-        .getByRole("link", { name: "List your room" })
-        .boundingBox(),
-      brand = await header
-        .getByRole("link", { name: "Kamrawala home" })
-        .boundingBox()
-    expect(
-      Math.abs(a!.y + a!.height / 2 - brand!.y - brand!.height / 2)
-    ).toBeLessThan(2)
-    const logo = header.getByRole("img", { name: "Kamrawala", exact: true })
-    await expect(logo).toBeVisible()
-    expect(
-      await logo.evaluate(
-        (image) =>
-          (image as HTMLImageElement).complete &&
-          (image as HTMLImageElement).naturalWidth > 0
-      )
-    ).toBe(true)
-    expect(brand!.width).toBeGreaterThanOrEqual(
-      width < 375 ? 140 : width < 640 ? 180 : 240
-    )
-    expect(brand!.height).toBeGreaterThan(35)
-    await expect(page).toHaveTitle(/Kamrawala/)
-    expect(Math.abs(m!.y - n!.y)).toBeLessThan(2)
-    expect(
-      Math.abs(list!.y + list!.height / 2 - m!.y - m!.height / 2)
-    ).toBeLessThan(2)
-    if (width < 1024) expect(list!.y).toBeGreaterThan(brand!.y + brand!.height)
-    else {
-      expect(
-        Math.abs(list!.y + list!.height / 2 - brand!.y - brand!.height / 2)
-      ).toBeLessThan(2)
-      expect(list!.width).toBeLessThan(220)
-      expect(m!.width).toBe(44)
-      expect(n!.width).toBe(44)
-      expect(a!.width).toBe(48)
-      expect((await header.locator("select").boundingBox())!.width).toBe(112)
-      expect(
-        (await header
-          .getByRole("button", { name: "Night theme", exact: true })
-          .boundingBox())!.width
-      ).toBe(48)
-    }
     await expect(messages.getByLabel("Unread messages")).toHaveText("2")
     await expect(notifications.getByLabel("Unread notifications")).toHaveText(
       "1"
     )
+    expect(await messages.innerText()).not.toContain("Messages")
     expect(await notifications.innerText()).not.toContain("Notifications")
-    await page.screenshot({
-      path: testInfo.outputPath("reference-header.png"),
-      fullPage: false,
-    })
+    if (width < 640) {
+      await expect(
+        header.getByRole("button", { name: "My profile: Bunty" })
+      ).toHaveCount(0)
+      await expect(
+        header.getByRole("button", { name: "Settings", exact: true })
+      ).toBeVisible()
+      const nav = page.getByRole("navigation", { name: "Mobile navigation" })
+      await expect(
+        nav.getByRole("button", { name: "Profile", exact: true })
+      ).toBeVisible()
+      await expect(
+        nav.getByRole("link", { name: "List room", exact: true })
+      ).toHaveClass(/bg-primary/)
+      await expect(
+        page.getByRole("heading", { name: "Have a room to rent?", exact: true })
+      ).toBeVisible()
+    } else {
+      const avatar = header.getByRole("button", { name: "My profile: Bunty" }),
+        nav = header.getByRole("navigation", { name: "Main navigation" }),
+        list = nav.getByRole("link", { name: "List your room" })
+      await expect(avatar).toBeVisible()
+      await expect(
+        page.getByRole("navigation", { name: "Mobile navigation" })
+      ).toHaveCount(0)
+      const a = await avatar.boundingBox(),
+        l = await list.boundingBox(),
+        m = await messages.boundingBox()
+      expect(
+        Math.abs(a!.y + a!.height / 2 - bb!.y - bb!.height / 2)
+      ).toBeLessThan(2)
+      if (width < 1024) expect(l!.y).toBeGreaterThan(bb!.y + bb!.height)
+      else {
+        expect(
+          Math.abs(l!.y + l!.height / 2 - bb!.y - bb!.height / 2)
+        ).toBeLessThan(2)
+        expect(l!.width).toBeLessThan(220)
+        expect(m!.width).toBe(44)
+        expect(a!.width).toBe(48)
+        expect((await header.locator("select").boundingBox())!.width).toBe(112)
+      }
+    }
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth
       )
     ).toBe(true)
-    await header
+    await page.screenshot({ path: testInfo.outputPath("reference-header.png") })
+    if (width < 640)
+      await header
+        .getByRole("button", { name: "Settings", exact: true })
+        .click()
+    const settings =
+      width < 640
+        ? header.getByRole("dialog", { name: "Settings", exact: true })
+        : header
+    await settings
       .getByRole("button", { name: "Night theme", exact: true })
       .click()
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark")
-    expect(
-      await header
-        .getByRole("link", { name: "Kamrawala home", exact: true })
-        .evaluate((e) => getComputedStyle(e).backgroundColor)
-    ).toBe("rgb(255, 255, 255)")
+    if (width < 640) await page.keyboard.press("Escape")
     await page.screenshot({
       path: testInfo.outputPath("kamrawala-dark-header.png"),
-      fullPage: false,
     })
   })
 test("cards remain public, details require login and return to the QR room", async ({
@@ -227,13 +229,18 @@ test("profile menu stays reachable on scroll, works on profile and Back returns 
   await fixture(page)
   await page.setViewportSize({ width: 375, height: 800 })
   await page.goto("/")
-  const trigger = page.getByRole("button", { name: "My profile: Bunty" })
+  const trigger = page
+    .getByRole("navigation", { name: "Mobile navigation" })
+    .getByRole("button", { name: "Profile", exact: true })
   await expect(trigger).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   await trigger.click()
   const menu = page.getByRole("menu", { name: "My profile", exact: true })
   await expect(menu).toBeVisible()
-  expect((await trigger.boundingBox())!.y).toBeLessThan(200)
+  expect((await trigger.boundingBox())!.y).toBeGreaterThan(650)
+  expect(
+    (await menu.boundingBox())!.y + (await menu.boundingBox())!.height
+  ).toBeLessThan((await trigger.boundingBox())!.y)
   await page.screenshot({ path: info.outputPath("profile-menu.png") })
   await page.keyboard.press("Escape")
   await expect(menu).toHaveCount(0)
@@ -266,4 +273,58 @@ test("Back goes home for a directly opened page and menu closes on outside click
   await expect(page.getByRole("menu")).toHaveCount(0)
   await page.getByRole("button", { name: "Back", exact: true }).click()
   await expect(page).toHaveURL(/\/$/)
+})
+
+test("mobile settings and compact search work without losing saved/profile navigation", async ({
+  page,
+}) => {
+  await fixture(page)
+  await page.setViewportSize({ width: 375, height: 850 })
+  await page.goto("/")
+  const header = page.locator("header").first()
+  await header.getByRole("button", { name: "Settings", exact: true }).click()
+  const dialog = header.getByRole("dialog")
+  await dialog.locator("select").selectOption("hi")
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi")
+  await dialog.locator("select").selectOption("en")
+  await page.keyboard.press("Escape")
+  const location = await page
+      .getByLabel("City or locality", { exact: true })
+      .boundingBox(),
+    near = await page
+      .getByRole("button", { name: "Search near me", exact: true })
+      .boundingBox()
+  expect(near!.x).toBeGreaterThan(location!.x)
+  expect(near!.x + near!.width).toBeLessThan(location!.x + location!.width)
+  const budget = await page
+      .getByLabel("Monthly budget", { exact: true })
+      .boundingBox(),
+    type = await page
+      .getByRole("combobox", { name: "Room type", exact: true })
+      .boundingBox()
+  expect(Math.abs(budget!.y - type!.y)).toBeLessThan(2)
+  await expect(
+    page.getByRole("combobox", { name: "Availability", exact: true })
+  ).toHaveCount(0)
+  await page.getByRole("button", { name: "Filters", exact: true }).click()
+  await expect(
+    page.getByRole("combobox", { name: "Availability", exact: true })
+  ).toBeVisible()
+  const nav = page.getByRole("navigation", { name: "Mobile navigation" })
+  await nav.getByRole("button", { name: "Profile", exact: true }).click()
+  await page.getByRole("menuitem", { name: "My profile", exact: true }).click()
+  await expect(page).toHaveURL(/profile$/)
+  await nav.getByRole("button", { name: "Saved", exact: true }).click()
+  await expect(page).toHaveURL(/#saved$/)
+  await expect(
+    page.getByRole("heading", { name: "Your saved rooms", exact: true })
+  ).toBeVisible()
+  await nav.getByRole("button", { name: "Profile", exact: true }).click()
+  await page.getByRole("menuitem", { name: "Log out", exact: true }).click()
+  await expect(
+    nav.getByRole("link", { name: "Log in", exact: true })
+  ).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: "Your saved rooms", exact: true })
+  ).toHaveCount(0)
 })

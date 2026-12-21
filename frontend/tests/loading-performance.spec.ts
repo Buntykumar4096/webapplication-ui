@@ -166,7 +166,9 @@ test("login counter advances and uses the returned profile without another reque
   state.releaseLogin()
   await expect(page).toHaveURL(/\/$/)
   await expect(
-    page.getByRole("button", { name: "My profile: Fast User" })
+    page
+      .getByRole("navigation", { name: "Mobile navigation" })
+      .getByRole("button", { name: "Profile", exact: true })
   ).toBeVisible()
   await expect(progress).toHaveCount(0)
   expect(state.me).toBe(0)
