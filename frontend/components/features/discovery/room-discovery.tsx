@@ -26,7 +26,7 @@ import { Card } from "@/components/ui/card"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { SelectField } from "@/components/ui/select-field"
-import { acceptsEnquiries } from "@/lib/rooms/availability"
+import { acceptsEnquiries, roomAvailability } from "@/lib/rooms/availability"
 import { ChatOwner } from "@/components/features/communication/chat-owner"
 import { useRoomDiscovery } from "@/hooks/use-room-discovery"
 import {
@@ -396,6 +396,9 @@ export default function RoomDiscovery() {
                 actions={
                   acceptsEnquiries(room) ? (
                     <ChatOwner
+                      iconOnly={
+                        roomAvailability(room).status === "UPCOMING_VACANCY"
+                      }
                       roomId={room.id}
                       loggedIn={!!discovery.user}
                       available={acceptsEnquiries(room)}

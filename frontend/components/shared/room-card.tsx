@@ -1,6 +1,9 @@
 "use client"
-import { RoomAvailabilityInfo } from "./room-availability"
-import { availabilityLabel, roomAvailability } from "@/lib/rooms/availability"
+import {
+  availabilityLabel,
+  expectedDateLabel,
+  roomAvailability,
+} from "@/lib/rooms/availability"
 import { VacancySubscribeButton } from "@/components/features/rooms/vacancy-actions"
 import { RoomBadges } from "@/components/shared/room-badges"
 import Link from "next/link"
@@ -28,7 +31,9 @@ export function RoomCard({
   loggedIn?: boolean
 }) {
   const t = useT(),
-    href = "/rooms/" + room.id
+    href = "/rooms/" + room.id,
+    availability = roomAvailability(room),
+    upcoming = availability.status === "UPCOMING_VACANCY"
   return (
     <Card
       role="article"
@@ -50,13 +55,21 @@ export function RoomCard({
         <span
           data-testid="owner-availability"
           className={
-            "pointer-events-none absolute top-3 left-3 max-w-[calc(100%-5rem)] rounded-full border px-3 py-1.5 text-xs font-bold shadow-sm " +
+            "pointer-events-none absolute top-3 left-3 max-w-[calc(100%-5rem)] rounded-xl border px-3 py-1.5 text-xs font-bold shadow-sm " +
             (roomAvailability(room).status !== "AVAILABLE_NOW"
               ? "border-amber-200 bg-amber-50 text-amber-900"
               : "border-emerald-200 bg-emerald-50 text-emerald-900")
           }
         >
-          {t(availabilityLabel(room))}
+          <span className="block">{t(availabilityLabel(room))}</span>
+          {upcoming && availability.expectedDate && (
+            <span className="mt-0.5 block text-[11px] font-medium">
+              {t("Expected")}:{" "}
+              <time dateTime={availability.expectedDate}>
+                {expectedDateLabel(availability.expectedDate)}
+              </time>
+            </span>
+          )}
         </span>
       )}
       {onSave && (
@@ -93,7 +106,6 @@ export function RoomCard({
           </span>
         </Link>
         <RoomBadges badges={room.badges} />
-        <RoomAvailabilityInfo room={room} />
         {room.locationShared === true && room.distanceKm != null && (
           <p className="mt-2 text-sm text-primary">
             {room.distanceKm.toFixed(1)} km away (straight line)
@@ -125,12 +137,19 @@ export function RoomCard({
             </small>
           )}
         </div>
-        {!owner && roomAvailability(room).status === "UPCOMING_VACANCY" && (
-          <div className="mt-4">
-            <VacancySubscribeButton room={room} loggedIn={loggedIn} />
+        {!owner && upcoming ? (
+          <div
+            className="mt-4 flex items-start gap-2"
+            aria-label={t("Room actions")}
+          >
+            <div className="min-w-0 flex-1">
+              <VacancySubscribeButton room={room} loggedIn={loggedIn} compact />
+            </div>
+            {actions && <div className="shrink-0">{actions}</div>}
           </div>
-        )}
-        {actions && <div className="mt-4">{actions}</div>}
+        ) : actions ? (
+          <div className="mt-4">{actions}</div>
+        ) : null}
       </div>
     </Card>
   )

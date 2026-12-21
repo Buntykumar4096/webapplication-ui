@@ -152,7 +152,7 @@ test("mobile search keeps location and budget with availability/date filters and
     page
       .getByRole("article", { name: "Upcoming room" })
       .getByText("Upcoming Vacancy", { exact: true })
-  ).toHaveCount(2)
+  ).toHaveCount(1)
   await expect(
     page.getByRole("button", { name: "Notify Me", exact: true })
   ).toBeVisible()
@@ -354,3 +354,69 @@ test("owners have no duplicate availability button next to messages and no empty
   ).toHaveCount(0)
   await expect(dialog.getByText("0 enquiries", { exact: true })).toHaveCount(0)
 })
+
+for (const width of [320, 375])
+  test(`upcoming card keeps date on photo and notify/message in one row at ${width}px`, async ({
+    page,
+  }, info) => {
+    const state = await fixture(page)
+    state.room.availability.advanceEnquiries = true
+    Object.assign(state.room, { badges: ["Girls Only", "Family Only"] })
+    await page.route("**/api/v1/communications/conversations", (route) =>
+      route.fulfill({ json: { id: 18 } })
+    )
+    await page.setViewportSize({ width, height: 850 })
+    await page.goto("/")
+    await page.getByLabel("City or locality", { exact: true }).fill("Patna")
+    await page
+      .getByRole("button", { name: "Search rooms", exact: true })
+      .click()
+    const card = page.getByRole("article", {
+        name: "Upcoming room",
+        exact: true,
+      }),
+      badge = card.getByTestId("owner-availability")
+    await expect(badge).toContainText("Upcoming Vacancy")
+    await expect(badge.locator("time")).toHaveAttribute(
+      "dateTime",
+      state.room.availability.expectedDate
+    )
+    await expect(
+      card.getByText("Upcoming Vacancy", { exact: true })
+    ).toHaveCount(1)
+    await expect(card.getByText(/days remaining/)).toHaveCount(0)
+    const notify = card.getByRole("button", { name: "Notify Me", exact: true }),
+      message = card.getByRole("button", { name: "Message owner", exact: true })
+    await expect(message).toHaveText("")
+    let n = await notify.boundingBox(),
+      m = await message.boundingBox()
+    expect(Math.abs(n!.y - m!.y)).toBeLessThan(2)
+    expect(m!.x).toBeGreaterThan(n!.x + n!.width)
+    await notify.click()
+    await expect(
+      card.getByRole("button", {
+        name: "Unsubscribe from vacancy alerts",
+        exact: true,
+      })
+    ).toHaveText("Subscribed")
+    n = await card
+      .getByRole("button", {
+        name: "Unsubscribe from vacancy alerts",
+        exact: true,
+      })
+      .boundingBox()
+    m = await message.boundingBox()
+    expect(Math.abs(n!.y - m!.y)).toBeLessThan(2)
+    expect((await card.boundingBox())!.height).toBeLessThan(600)
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth
+      )
+    ).toBe(true)
+    await card.scrollIntoViewIfNeeded()
+    await page.screenshot({
+      path: info.outputPath("compact-upcoming-card.png"),
+    })
+    await message.click()
+    await expect(page).toHaveURL(/messages\?conversation=18$/)
+  })

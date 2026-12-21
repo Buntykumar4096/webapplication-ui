@@ -10,10 +10,12 @@ export function ChatOwner({
   loggedIn,
   available = true,
   intent,
+  iconOnly = false,
 }: {
   roomId: number
   loggedIn: boolean
   available?: boolean
+  iconOnly?: boolean
   intent?: string | null
 }) {
   const router = useRouter(),
@@ -61,14 +63,15 @@ export function ChatOwner({
   return (
     <div className="grid gap-2">
       <Button
-        className="h-11 min-w-0 gap-2 px-3 text-sm"
+        className={iconOnly ? "size-11 p-0" : "h-11 min-w-0 gap-2 px-3 text-sm"}
         variant="outline"
         disabled={busy || !available}
         aria-label={t("Message owner")}
+        title={t("Message owner")}
         onClick={() => void start()}
       >
         <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
-        {t("Message")}
+        {!iconOnly && t("Message")}
       </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">

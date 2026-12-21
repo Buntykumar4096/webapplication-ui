@@ -21,9 +21,11 @@ async function subscription(id: number, enabled: boolean) {
 export function VacancySubscribeButton({
   room,
   loggedIn,
+  compact = false,
 }: {
   room: Room
   loggedIn: boolean
+  compact?: boolean
 }) {
   const t = useT(),
     router = useRouter(),
@@ -33,7 +35,11 @@ export function VacancySubscribeButton({
   return (
     <div>
       <Button
-        className="w-full"
+        className="h-11 w-full min-w-0 px-2 text-sm"
+        aria-label={t(
+          subscribed ? "Unsubscribe from vacancy alerts" : "Notify Me"
+        )}
+        title={t(subscribed ? "Unsubscribe from vacancy alerts" : "Notify Me")}
         variant="secondary"
         disabled={busy}
         onClick={async () => {
@@ -60,7 +66,13 @@ export function VacancySubscribeButton({
         ) : (
           <Bell className="size-4" />
         )}
-        {t(subscribed ? "Unsubscribe from vacancy alerts" : "Notify Me")}
+        {t(
+          subscribed
+            ? compact
+              ? "Subscribed"
+              : "Unsubscribe from vacancy alerts"
+            : "Notify Me"
+        )}
       </Button>
       {error && (
         <p role="alert" className="mt-2 text-sm text-destructive">

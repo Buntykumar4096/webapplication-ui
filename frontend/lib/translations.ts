@@ -1,4 +1,6 @@
 export const hindi: Record<string, string> = {
+  Subscribed: "सूचना चालू है",
+  "Room actions": "कमरे के विकल्प",
   Selected: "चुना गया",
   Upcoming: "आगामी",
   Anyone: "कोई भी",
