@@ -183,7 +183,8 @@ public class PropertyService {
 
     private void validateSearch(PropertySearchRequest request) {
         String filter=request.availability()==null?"ALL":request.availability();
-        if(!java.util.Set.of("ALL","NOW","DAYS_7","DAYS_15","DAYS_30","DATE").contains(filter)||("DATE".equals(filter)&&request.moveInDate()==null)||(request.moveInDate()!=null&&(request.moveInDate().isBefore(com.roomkhojo.property.dto.response.AvailabilityResponse.today())||request.moveInDate().isAfter(com.roomkhojo.property.dto.response.AvailabilityResponse.today().plusYears(2)))))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a valid availability filter and move-in date");
+        if(!java.util.Set.of("ALL","NOW","DAYS_7","DAYS_15","DAYS_30","DATE","UPCOMING").contains(filter)||("DATE".equals(filter)&&request.moveInDate()==null)||(request.moveInDate()!=null&&(request.moveInDate().isBefore(com.roomkhojo.property.dto.response.AvailabilityResponse.today())||request.moveInDate().isAfter(com.roomkhojo.property.dto.response.AvailabilityResponse.today().plusYears(2)))))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a valid availability filter and move-in date");
+        if(request.tenant()!=null && !java.util.Set.of("","BOYS","GIRLS","FAMILY","ANYONE").contains(request.tenant())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a valid tenant preference");
         Double lat = request.lat();
         Double lon = request.lon();
         boolean invalidCoordinates = (lat == null) != (lon == null)

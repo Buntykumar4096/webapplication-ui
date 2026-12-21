@@ -99,10 +99,25 @@ public class PropertyRepository {
         String availability=request.availability()==null?"ALL":request.availability();
         java.time.LocalDate today=com.roomkhojo.property.dto.response.AvailabilityResponse.today();
         if("NOW".equals(availability)) sql.append(" AND p.availability_status='AVAILABLE_NOW'");
+        else if("UPCOMING".equals(availability)) {
+            sql.append(" AND p.availability_status='UPCOMING_VACANCY' AND p.expected_availability_date>:today");
+            parameters.addValue("today",java.sql.Date.valueOf(today));
+            if(request.moveInDate()!=null) {
+                sql.append(" AND p.expected_availability_date<=:moveInDate");
+                parameters.addValue("moveInDate",java.sql.Date.valueOf(request.moveInDate()));
+            }
+        }
         else if(!"ALL".equals(availability)) {
             java.time.LocalDate until="DATE".equals(availability)?request.moveInDate():today.plusDays(Integer.parseInt(availability.substring(5)));
             sql.append(" AND (p.availability_status='AVAILABLE_NOW' OR (p.availability_status='UPCOMING_VACANCY' AND p.expected_availability_date>:today AND p.expected_availability_date<=:until))");
             parameters.addValue("today",java.sql.Date.valueOf(today)).addValue("until",java.sql.Date.valueOf(until));
+        }
+        String tenantBadge = switch(request.tenant()==null?"":request.tenant()) {
+            case "BOYS" -> "Boys Only"; case "GIRLS" -> "Girls Only"; case "FAMILY" -> "Family Only"; default -> null;
+        };
+        if(tenantBadge!=null) {
+            sql.append(" AND FIND_IN_SET(:tenantBadge, REPLACE(p.badges,'|',','))>0");
+            parameters.addValue("tenantBadge",tenantBadge);
         }
         if (request.maxRentPaise() != null) {
             sql.append(" AND p.monthly_rent_paise <= :maxRent");

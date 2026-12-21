@@ -318,6 +318,10 @@ export function useRoomDiscovery() {
     favourites,
     nearbySearch,
     changeRadius,
+    resetFilters: () => {
+      setForm((previous) => ({ ...defaultSearch, location: previous.location }))
+      setRadius("all")
+    },
     toggleSaved,
     clearAccount: () => {
       account.setUser(null)

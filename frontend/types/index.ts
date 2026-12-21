@@ -51,6 +51,7 @@ export type Room = {
 
 export type Coordinates = { latitude: number; longitude: number }
 export type RoomSearch = {
+  tenant?: string
   location: string
   budget: string
   type: string

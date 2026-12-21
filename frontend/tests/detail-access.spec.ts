@@ -296,19 +296,18 @@ test("mobile settings and compact search work without losing saved/profile navig
       .boundingBox()
   expect(near!.x).toBeGreaterThan(location!.x)
   expect(near!.x + near!.width).toBeLessThan(location!.x + location!.width)
-  const budget = await page
-      .getByLabel("Monthly budget", { exact: true })
-      .boundingBox(),
-    type = await page
-      .getByRole("combobox", { name: "Room type", exact: true })
-      .boundingBox()
-  expect(Math.abs(budget!.y - type!.y)).toBeLessThan(2)
   await expect(
-    page.getByRole("combobox", { name: "Availability", exact: true })
-  ).toHaveCount(0)
+    page.getByLabel("Monthly budget", { exact: true })
+  ).not.toBeVisible()
   await page.getByRole("button", { name: "Filters", exact: true }).click()
   await expect(
-    page.getByRole("combobox", { name: "Availability", exact: true })
+    page
+      .getByRole("region", { name: "Filter rooms", exact: true })
+      .getByLabel("Monthly budget", { exact: true })
+  ).toBeVisible()
+  await page.getByRole("tab", { name: "Availability", exact: true }).click()
+  await expect(
+    page.getByRole("radio", { name: "Available", exact: true })
   ).toBeVisible()
   const nav = page.getByRole("navigation", { name: "Mobile navigation" })
   await nav.getByRole("button", { name: "Profile", exact: true }).click()

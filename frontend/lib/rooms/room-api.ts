@@ -32,8 +32,12 @@ export async function searchRooms(
   if (search.budget)
     params.set("maxRentPaise", String(Math.round(Number(search.budget) * 100)))
   if (search.type) params.set("type", search.type)
+  if (search.tenant) params.set("tenant", search.tenant)
   if (search.availability) params.set("availability", search.availability)
-  if (search.availability === "DATE" && search.moveInDate)
+  if (
+    ["DATE", "UPCOMING"].includes(search.availability || "") &&
+    search.moveInDate
+  )
     params.set("moveInDate", search.moveInDate)
   if (coordinates) {
     params.set("lat", String(coordinates.latitude))

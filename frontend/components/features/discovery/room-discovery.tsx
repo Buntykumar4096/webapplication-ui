@@ -1,5 +1,6 @@
 "use client"
 
+import { MobileSearchFilters } from "./mobile-search-filters"
 import { SiteHeader } from "@/components/shell/site-header"
 import { useT } from "@/components/shared/app-preferences"
 
@@ -39,9 +40,7 @@ export default function RoomDiscovery() {
 
   const discovery = useRoomDiscovery()
   const [showFilters, setShowFilters] = useState(false)
-  const filtersOpen =
-    showFilters ||
-    (discovery.form.availability === "DATE" && !discovery.form.moveInDate)
+  const filtersOpen = showFilters
   const handledSaved = useRef(false)
   const { favourites, user } = discovery
   useEffect(() => {
@@ -168,7 +167,7 @@ export default function RoomDiscovery() {
               <Field
                 id="search-budget"
                 label={t("Monthly budget")}
-                className="[&>label]:sr-only sm:[&>label]:not-sr-only"
+                className="hidden sm:block"
               >
                 <Input
                   id="search-budget"
@@ -196,7 +195,7 @@ export default function RoomDiscovery() {
               <Field
                 id="search-type"
                 label={t("Room type")}
-                className="[&>label]:sr-only sm:[&>label]:not-sr-only"
+                className="hidden sm:block"
               >
                 <SelectField
                   id="search-type"
@@ -220,7 +219,7 @@ export default function RoomDiscovery() {
               <div className="col-span-2 grid grid-cols-[auto_1fr] gap-2 sm:contents">
                 <Button
                   variant="outline"
-                  className="h-12 gap-1.5 rounded-xl px-3 text-sm sm:hidden"
+                  className="h-12 gap-1.5 rounded-xl border-primary bg-muted px-3 text-sm font-normal sm:hidden"
                   aria-expanded={!!filtersOpen}
                   aria-controls="search-filters"
                   onClick={() => setShowFilters((v) => !v)}
@@ -238,10 +237,17 @@ export default function RoomDiscovery() {
                 </Button>
               </div>
             </div>
-            <div
-              id="search-filters"
-              className={filtersOpen ? "block" : "hidden sm:block"}
-            >
+            {filtersOpen && (
+              <MobileSearchFilters
+                form={discovery.form}
+                setForm={discovery.setForm}
+                radius={discovery.radius}
+                changeRadius={discovery.changeRadius}
+                onReset={discovery.resetFilters}
+                onClose={() => setShowFilters(false)}
+              />
+            )}
+            <div id="desktop-search-filters" className="hidden sm:block">
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
                 <Field id="search-availability" label={t("Availability")}>
                   <SelectField
@@ -251,21 +257,17 @@ export default function RoomDiscovery() {
                       discovery.setForm({
                         ...discovery.form,
                         availability: value,
+                        moveInDate: "",
                       })
                     }
                     options={availabilityFilters}
                   />
                 </Field>
-                {discovery.form.availability === "DATE" && (
-                  <Field
-                    id="move-in-date"
-                    label={t("Preferred move-in date")}
-                    required
-                  >
+                {discovery.form.availability === "UPCOMING" && (
+                  <Field id="move-in-date" label={t("Preferred move-in date")}>
                     <Input
                       id="move-in-date"
                       type="date"
-                      required
                       value={discovery.form.moveInDate || ""}
                       onChange={(e) =>
                         discovery.setForm({

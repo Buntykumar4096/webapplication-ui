@@ -55,8 +55,8 @@ public class PropertyController {
             @RequestParam(required = false) Double lat, @RequestParam(required = false) Double lon,
             @RequestParam(defaultValue = "0") double radiusKm, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "24") int size, @RequestParam(defaultValue="ALL") String availability,
-            @RequestParam(required=false) @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate moveInDate) {
-        var rooms = service.search(new PropertySearchRequest(location, maxRentPaise, type, lat, lon, radiusKm, page, size,availability,moveInDate));
+            @RequestParam(required=false) @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate moveInDate, @RequestParam(required=false) String tenant) {
+        var rooms = service.search(new PropertySearchRequest(location, maxRentPaise, type, lat, lon, radiusKm, page, size,availability,moveInDate,tenant));
         return authentication == null ? rooms.stream().map(PropertyResponse::preview).toList() : rooms;
     }
 
