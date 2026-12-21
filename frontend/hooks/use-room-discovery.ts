@@ -11,7 +11,7 @@ import {
   savedRooms,
   setSaved,
 } from "@/lib/rooms/room-api"
-import type { Coordinates, Room, RoomSearch } from "@/types"
+import type { Coordinates, Room, RoomSearch, RoomFilterKey } from "@/types"
 
 export function useRoomDiscovery() {
   const router = useRouter()
@@ -279,6 +279,32 @@ export function useRoomDiscovery() {
       )
     else if (value !== "all") nearbySearch(value, true)
   }
+  function removeFilter(key: RoomFilterKey) {
+    const next = { ...form }
+    let distance = radius
+    if (key === "radius") distance = "all"
+    else if (key === "availability") {
+      next.availability = "ALL"
+      next.moveInDate = ""
+    } else next[key] = ""
+    currentFilters.current = { form: next, radius: distance }
+    setForm(next)
+    setRadius(distance)
+    if (hasLocation && !showSaved) {
+      void load(
+        coordinates
+          ? {
+              ...next,
+              location:
+                next.location.trim() ||
+                (distance === "all" ? nearbyTerms.current : ""),
+            }
+          : next,
+        coordinates,
+        distance
+      )
+    }
+  }
   async function toggleSaved(id: number) {
     if (!account.user) {
       router.push("/account")
@@ -318,6 +344,7 @@ export function useRoomDiscovery() {
     favourites,
     nearbySearch,
     changeRadius,
+    removeFilter,
     resetFilters: () => {
       setForm((previous) => ({ ...defaultSearch, location: previous.location }))
       setRadius("all")

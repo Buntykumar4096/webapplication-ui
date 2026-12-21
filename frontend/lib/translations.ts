@@ -1,4 +1,7 @@
 export const hindi: Record<string, string> = {
+  "Move-in": "रहने की तारीख",
+  "Remove filter": "फ़िल्टर हटाएँ",
+  "Selected filters": "चुने गए फ़िल्टर",
   Subscribed: "सूचना चालू है",
   "Room actions": "कमरे के विकल्प",
   Selected: "चुना गया",

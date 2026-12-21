@@ -58,3 +58,6 @@ export type RoomSearch = {
   availability?: string
   moveInDate?: string
 }
+
+export type RoomFilterKey =
+  "budget" | "type" | "tenant" | "availability" | "moveInDate" | "radius"

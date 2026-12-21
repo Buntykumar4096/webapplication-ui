@@ -1,5 +1,6 @@
 "use client"
 
+import { SelectedSearchFilters } from "./selected-search-filters"
 import { MobileSearchFilters } from "./mobile-search-filters"
 import { SiteHeader } from "@/components/shell/site-header"
 import { useT } from "@/components/shared/app-preferences"
@@ -237,6 +238,11 @@ export default function RoomDiscovery() {
                 </Button>
               </div>
             </div>
+            <SelectedSearchFilters
+              form={discovery.form}
+              radius={discovery.radius}
+              onRemove={discovery.removeFilter}
+            />
             {filtersOpen && (
               <MobileSearchFilters
                 form={discovery.form}
