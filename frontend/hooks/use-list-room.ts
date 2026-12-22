@@ -52,7 +52,6 @@ export function useListRoom(editId?: number) {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [success, setSuccess] = useState(false)
   const [createdId, setCreatedId] = useState<number | null>(editId || null)
-  const [contactConsent, setContactConsent] = useState(false)
   const [badges, setBadges] = useState<string[]>([])
   const [shareLocation, setShareLocation] = useState(false)
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null)
@@ -97,7 +96,6 @@ export function useListRoom(editId?: number) {
         originalExpected.current = p.availability?.expectedDate || null
         setOtherType(roomTypes.includes(p.type) ? "" : p.type)
         setBadges(normalizeBadges(p.badges || []))
-        setContactConsent(p.contactConsent)
         setShareLocation(p.locationShared === true)
         setCoordinates(
           p.latitude != null && p.longitude != null
@@ -200,6 +198,7 @@ export function useListRoom(editId?: number) {
     const controller = new AbortController()
     addressRequest.current = controller
     setCoordinates(point)
+    setShareLocation(true)
     setAccuracy(locationAccuracy)
     setLocating(false)
     setLocationError("")
@@ -314,9 +313,6 @@ export function useListRoom(editId?: number) {
       issues.locality = "Enter the locality / area or use current location."
     if (form.pinCode && !/^[1-9][0-9]{5}$/.test(form.pinCode))
       issues.pinCode = "Enter a valid 6-digit PIN code."
-    if (form.contact && !/^\d{10}$/.test(form.contact))
-      issues.contact =
-        "Enter a valid 10-digit mobile number, or leave it blank."
     if (availability.status === "UPCOMING_VACANCY") {
       if (!availability.expectedDate)
         issues.availability = "Expected availability date is required."
@@ -431,13 +427,10 @@ export function useListRoom(editId?: number) {
     createdId,
     otherType,
     setOtherType,
-    contactConsent,
-    setContactConsent,
     coordinates,
     badges,
     setBadges,
     shareLocation,
-    setShareLocation,
     locating,
     locationError,
     accuracy,

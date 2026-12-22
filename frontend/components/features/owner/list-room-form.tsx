@@ -15,7 +15,6 @@ import { PhotoUpload } from "@/components/features/owner/photo-upload"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -166,6 +165,7 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                 </div>
                 <div className="grid gap-5 sm:grid-cols-2">
                   <AvailabilityFields
+                    showRemarks={false}
                     value={listing.availability}
                     onChange={listing.setAvailability}
                     error={listing.fieldErrors.availability}
@@ -305,20 +305,6 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                       )}
                     </div>
 
-                    <div className="flex items-start gap-3">
-                      <Checkbox
-                        id="share-room-map"
-                        checked={listing.shareLocation}
-                        disabled={!listing.coordinates}
-                        onCheckedChange={(value) =>
-                          listing.setShareLocation(value === true)
-                        }
-                      />
-                      <Label htmlFor="share-room-map">
-                        {t("Share this room map pin publicly (optional)")}
-                      </Label>
-                    </div>
-
                     {choosingLocation && (
                       <RoomMapPicker
                         initial={listing.coordinates}
@@ -449,50 +435,6 @@ export default function ListRoomForm({ editId }: { editId?: number }) {
                     />
                   </Field>
 
-                  <Field
-                    id="contact"
-                    error={listing.fieldErrors.contact}
-                    label={t("Your mobile number (optional)")}
-                    className="sm:col-span-2"
-                  >
-                    <Input
-                      id="contact"
-                      aria-invalid={!!listing.fieldErrors.contact}
-                      aria-describedby={
-                        listing.fieldErrors.contact
-                          ? "contact-error"
-                          : undefined
-                      }
-                      className="h-12 text-base"
-                      type="tel"
-                      autoComplete="tel-national"
-                      inputMode="numeric"
-                      maxLength={10}
-                      value={listing.form.contact}
-                      onChange={(event) =>
-                        listing.change(
-                          "contact",
-                          event.target.value.replace(/\D/g, "")
-                        )
-                      }
-                    />
-                  </Field>
-                  <Field
-                    id="description"
-                    label={t("Owner note (optional)")}
-                    className="sm:col-span-2"
-                  >
-                    <Textarea
-                      id="description"
-                      rows={3}
-                      className="text-base"
-                      maxLength={500}
-                      value={listing.form.description}
-                      onChange={(event) =>
-                        listing.change("description", event.target.value)
-                      }
-                    />
-                  </Field>
                 </div>
                 <div className="my-7 border-t border-border" />
                 <PhotoUpload

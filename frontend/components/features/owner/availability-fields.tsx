@@ -11,9 +11,11 @@ export function AvailabilityFields({
   value,
   onChange,
   error,
+  showRemarks = true,
 }: {
   value: RoomAvailability
   onChange: (value: RoomAvailability) => void
+  showRemarks?: boolean
   error?: string
 }) {
   const t = useT()
@@ -90,7 +92,7 @@ export function AvailabilityFields({
             />
             {t("Allow advance room visits")}
           </Label>
-          <Field
+          {showRemarks && <Field
             id="availability-remarks"
             label={t("Additional availability remarks (optional)")}
           >
@@ -101,6 +103,7 @@ export function AvailabilityFields({
               onChange={(e) => update({ remarks: e.target.value })}
             />
           </Field>
+          }
           <p className="text-xs text-muted-foreground">
             {t(
               "This date is expected, not confirmed. Enquiries and visits do not reserve the room."

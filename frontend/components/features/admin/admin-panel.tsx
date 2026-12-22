@@ -29,6 +29,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { adminApi, AdminError, type AdminUser } from "@/lib/admin/admin-api"
+import { AdminServiceConfig } from "./admin-service-config"
 type Row = Record<string, unknown>
 type Page = { items: Row[]; total: number; page: number; size: number }
 const modules = [
@@ -45,6 +46,12 @@ const modules = [
     label: "Reports & Feedback",
     permission: "REPORTS",
     icon: MessageSquare,
+  },
+  {
+    key: "services",
+    label: "Services",
+    permission: "SERVICES",
+    icon: Settings,
   },
   {
     key: "admins",
@@ -65,7 +72,18 @@ const statuses: Record<string, string[]> = {
   listings: ["PENDING_REVIEW", "APPROVED", "REJECTED", "UNPUBLISHED"],
   reports: ["OPEN", "IN_REVIEW", "RESOLVED", "DISMISSED"],
 }
-const permissions = ["USERS", "LISTINGS", "REPORTS", "LOGS"]
+const permissions = [
+  "USERS",
+  "LISTINGS",
+  "REPORTS",
+  "LOGS",
+  "SERVICES",
+  "LOCATIONS",
+  "PRICING",
+  "PACKAGES",
+  "PUBLISH_CONFIG",
+  "AUDIT",
+]
 const Profile = dynamic(() => import("./admin-profile"))
 export function AdminPanel({ module }: { module: string }) {
   const router = useRouter()
@@ -120,7 +138,7 @@ export function AdminPanel({ module }: { module: string }) {
     const request =
       module === "dashboard"
         ? adminApi<Record<string, unknown>>("/dashboard")
-        : module === "profile"
+        : module === "profile" || module === "services"
           ? Promise.resolve(null)
           : adminApi<Page>(
               "/" +
@@ -387,6 +405,8 @@ export function AdminPanel({ module }: { module: string }) {
               onSaved={() => router.replace("/admin/login")}
               onError={fail}
             />
+          ) : module === "services" ? (
+            <AdminServiceConfig />
           ) : (
             <>
               {module === "admins" && (

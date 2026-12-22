@@ -17,7 +17,7 @@ public class AdminRepository {
     }
     public void lockAdministration() { jdbc.queryForList("SELECT id FROM admin_bootstrap_lock WHERE id=1 FOR UPDATE",Map.of()); }
     public List<String> permissions(long id) {
-        if(superAdmin(id))return List.of("USERS","LISTINGS","REPORTS","LOGS");
+        if(superAdmin(id))return List.of("USERS","LISTINGS","REPORTS","LOGS","SERVICES","LOCATIONS","PRICING","PACKAGES","PUBLISH_CONFIG","AUDIT");
         String values=jdbc.queryForObject("SELECT permissions FROM admin_security WHERE user_id=:id",Map.of("id",id),String.class);
         return values==null||values.isBlank()?List.of():Arrays.asList(values.split(","));
     }

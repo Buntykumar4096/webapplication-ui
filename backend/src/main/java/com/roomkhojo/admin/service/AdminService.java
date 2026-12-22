@@ -19,7 +19,10 @@ public class AdminService {
     private final PasswordEncoder passwords;
     private final TokenService tokens;
     private final com.roomkhojo.common.storage.PhotoStorage photos;
-    public static final Set<String> PERMISSIONS=Set.of("USERS","LISTINGS","REPORTS","LOGS");
+    public static final Set<String> PERMISSIONS=Set.of(
+        "USERS","LISTINGS","REPORTS","LOGS","SERVICES","LOCATIONS","PRICING",
+        "PACKAGES","PUBLISH_CONFIG","AUDIT"
+    );
     public AdminService(AdminRepository repository,AdminAuthService auth,AuthRepository users,PasswordEncoder passwords,TokenService tokens,com.roomkhojo.common.storage.PhotoStorage photos) {
         this.repository=repository;this.auth=auth;this.users=users;this.passwords=passwords;this.tokens=tokens;this.photos=photos;
     }
