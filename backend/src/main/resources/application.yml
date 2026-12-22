@@ -34,6 +34,8 @@ server:
   error:
     include-message: never
 app:
+  hostel:
+    simulated-payments-enabled: ${HOSTEL_SIMULATED_PAYMENTS_ENABLED:false}
   auth:
     otp-secret: ${AUTH_OTP_SECRET:${JWT_SECRET}}
     mail-transport: ${AUTH_MAIL_TRANSPORT:smtp}

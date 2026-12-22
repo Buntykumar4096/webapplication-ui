@@ -8,11 +8,11 @@ import {
   Crown,
   Plus,
   ShieldCheck,
-  Users,
 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
@@ -211,6 +211,7 @@ export function HostelPremiumScreen() {
 
   if (!plan) return <p role="status">{error || "Loading Hostel Premium…"}</p>
   const daily = plan.pricePaise / plan.validityDays / 100
+  const canSimulatePayment = plan.paymentMode === "SIMULATED_DEVELOPMENT_ONLY"
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
@@ -284,10 +285,16 @@ export function HostelPremiumScreen() {
           {hostels.length ? (
             <Button
               className="mt-4 w-full"
-              disabled={busy || status?.active}
+              disabled={busy || status?.active || !canSimulatePayment}
               onClick={() => void activate()}
             >
-              {status?.active ? "Premium active" : busy ? "Activating…" : "Activate simulated Premium"}
+              {status?.active
+                ? "Premium active"
+                : busy
+                  ? "Activating…"
+                  : canSimulatePayment
+                    ? "Activate simulated Premium"
+                    : "Activation unavailable"}
             </Button>
           ) : (
             <Button asChild className="mt-4 w-full">
@@ -295,7 +302,9 @@ export function HostelPremiumScreen() {
             </Button>
           )}
           <p className="mt-3 text-xs text-muted-foreground">
-            Development simulation only. No real payment is collected and no automatic renewal occurs.
+            {canSimulatePayment
+              ? "Development simulation only. No real payment is collected and no automatic renewal occurs."
+              : "Premium activation is disabled until a production payment flow is configured. No payment was collected."}
           </p>
         </Card>
       </div>
@@ -467,10 +476,15 @@ export function ListHostelScreen() {
             ["laundry", "Laundry"],
             ["parking", "Parking"],
           ].map(([value, label]) => (
-            <label className="inline-flex items-center gap-2" key={value}>
-              <input type="checkbox" name="facilities" value={value} />
-              {label}
-            </label>
+            <div className="inline-flex items-center gap-2" key={value}>
+              <Checkbox
+                id={"facility-" + value}
+                name="facilities"
+                value={value}
+                aria-label={label}
+              />
+              <span>{label}</span>
+            </div>
           ))}
         </fieldset>
         <Button type="submit" className="sm:col-span-2" disabled={busy}>

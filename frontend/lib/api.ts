@@ -152,6 +152,8 @@ export async function api(
       const body = await response.json()
       if (typeof body.message === "string" && body.message.trim())
         message = body.message
+      else if (typeof body.detail === "string" && body.detail.trim())
+        message = body.detail
     } catch {
       /* The server may return an empty error body. */
     }

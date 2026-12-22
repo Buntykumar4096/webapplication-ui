@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,9 +16,14 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class HostelPremiumService {
     private final NamedParameterJdbcTemplate jdbc;
+    private final boolean simulatedPaymentsEnabled;
 
-    public HostelPremiumService(NamedParameterJdbcTemplate jdbc) {
+    public HostelPremiumService(
+        NamedParameterJdbcTemplate jdbc,
+        @Value("${app.hostel.simulated-payments-enabled:false}") boolean simulatedPaymentsEnabled
+    ) {
         this.jdbc = jdbc;
+        this.simulatedPaymentsEnabled=simulatedPaymentsEnabled;
     }
 
     @Transactional(readOnly=true)
@@ -41,7 +47,7 @@ public class HostelPremiumService {
             "validityDays",first.get("validity_days"),
             "dailyEquivalentPaise",((Number)first.get("price_paise")).doubleValue()/((Number)first.get("validity_days")).doubleValue(),
             "benefits",benefits,
-            "paymentMode","SIMULATED_DEVELOPMENT_ONLY",
+            "paymentMode",simulatedPaymentsEnabled?"SIMULATED_DEVELOPMENT_ONLY":"UNAVAILABLE",
             "automaticRenewal",false
         );
     }
@@ -74,6 +80,12 @@ public class HostelPremiumService {
 
     @Transactional
     public Map<String,Object> activate(long userId,long propertyId,String activationKey) {
+        if(!simulatedPaymentsEnabled) {
+            throw new ResponseStatusException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Hostel Premium activation is not available until a payment flow is configured."
+            );
+        }
         if(propertyId<1)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a hostel or PG");
         var owned=jdbc.queryForList("""
             SELECT property_id FROM properties

@@ -23,7 +23,7 @@ public record HostelCreateRequest(
     @NotBlank @Size(max=100) String city,
     @NotBlank @Size(max=100) String locality,
     @Size(max=300) String address,
-    @Pattern(regexp="[1-9][0-9]{5}") String pinCode,
+    @Pattern(regexp="(?:[1-9][0-9]{5})?") String pinCode,
     @DecimalMin("-90") @DecimalMax("90") BigDecimal latitude,
     @DecimalMin("-180") @DecimalMax("180") BigDecimal longitude,
     boolean locationShared,
