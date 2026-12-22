@@ -19,7 +19,6 @@ export default async function Page({
       "admins",
       "logs",
       "profile",
-      "services",
     ].includes(module)
   )
     notFound()

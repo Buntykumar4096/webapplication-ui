@@ -1,7 +1,7 @@
 "use client"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { Search, Heart, HousePlus, UserRound, Building2 } from "lucide-react"
+import { Search, Heart, HousePlus, UserRound } from "lucide-react"
 import { useCurrentUser } from "@/hooks/use-current-user"
 import { useT } from "@/components/shared/app-preferences"
 import { UserAvatar } from "@/components/shared/user-avatar"
@@ -57,14 +57,6 @@ export function MobileNavigation() {
         >
           <HousePlus className="size-5" />
           {t("List room")}
-        </Link>
-        <Link
-          href="/hostel-dashboard"
-          className={item}
-          aria-current={path === "/hostel-dashboard" ? "page" : undefined}
-        >
-          <Building2 className="size-5" />
-          Hostels
         </Link>
         {user ? (
           <UserAvatar user={user} navigation />
