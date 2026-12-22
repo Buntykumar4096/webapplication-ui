@@ -35,3 +35,4 @@ Open `http://localhost:3000`. The script checks API readiness and the frontend A
 Frontend organization and commands are documented in [docs/FRONTEND.md](docs/FRONTEND.md). The frontend has a database-backed browser workflow test (`npm test` after `npm run build`) covering signup/login, owner photo upload, profile cards, location/budget search, saved rooms and owner contact. This test cleans up its own accounts and photos.
 
 Upcoming vacancy lifecycle, availability filters, owner controls and notification integration are documented in [docs/UPCOMING_VACANCY.md](docs/UPCOMING_VACANCY.md).
+>>>>>>> origin/main
