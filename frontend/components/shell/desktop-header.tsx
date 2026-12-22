@@ -85,6 +85,13 @@ export function DesktopHeader({
         >
           {t("My Listings")}
         </Link>
+        <Link
+          href="/hostel-dashboard"
+          aria-current={path === "/hostel-dashboard" ? "page" : undefined}
+          className={link + (path === "/hostel-dashboard" ? active : inactive)}
+        >
+          Hostels
+        </Link>
         <div className="ml-auto lg:hidden">{list}</div>
       </nav>
       <div className="col-start-2 row-start-1 flex items-center justify-end gap-3 lg:col-start-3 lg:gap-2 xl:gap-4">
